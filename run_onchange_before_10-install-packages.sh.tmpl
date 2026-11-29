@@ -73,7 +73,6 @@ starship
 lazygit
 zellij
 git-delta
-podman
 uv
 ruff
 ollama
@@ -92,6 +91,18 @@ shellcheck
 is_wsl=0
 if grep -qi microsoft /proc/version 2>/dev/null; then
     is_wsl=1
+fi
+
+# Docker Engine is for Ubuntu Server only. WSL2 uses Docker Desktop's WSL
+# integration from the Windows host; a second engine inside the distro would
+# fight the injected docker CLI and socket. Append the packages before the apt
+# loop so they get the same retry and verification handling as the rest.
+if [ "$is_wsl" -eq 0 ]; then
+    PACKAGES="$PACKAGES
+docker.io
+docker-compose-v2
+docker-buildx
+"
 fi
 openssh_configured() {
     dpkg-query -W -f '${Status}' openssh-server 2>/dev/null |
@@ -384,6 +395,36 @@ if ! has luac; then
     missing="$missing luac"
 fi
 
+# Ubuntu Server runs Docker Engine directly. WSL2 gets the docker CLI and
+# engine from Docker Desktop's WSL integration, so it must not install or
+# start a second engine here.
+if [ "$is_wsl" -eq 0 ]; then
+    if ! has docker; then
+        echo "warning: docker is missing; containers will not run" >&2
+        missing="$missing docker"
+    fi
+    if ! docker compose version >/dev/null 2>&1; then
+        echo "warning: docker compose is missing" >&2
+        missing="$missing docker-compose-v2"
+    fi
+    if ! docker buildx version >/dev/null 2>&1; then
+        echo "warning: docker buildx is missing" >&2
+        missing="$missing docker-buildx"
+    fi
+    if ! as_root systemctl is-active --quiet docker; then
+        echo "==> starting Docker Engine"
+        as_root systemctl enable --now docker ||
+            echo "warning: could not start Docker Engine" >&2
+    fi
+    if ! id -nG "$(id -un)" | grep -qw docker; then
+        echo "==> adding $(id -un) to the docker group"
+        as_root usermod -aG docker "$(id -un)" ||
+            echo "warning: could not add $(id -un) to the docker group" >&2
+    fi
+elif dpkg -s docker.io >/dev/null 2>&1 || dpkg -s docker-ce >/dev/null 2>&1; then
+    echo "warning: a Linux Docker Engine is installed in WSL2; remove it so Docker Desktop's integration owns docker" >&2
+fi
+
 # Ubuntu 26.04 packages Starship 1.22.1, which predates jj_bookmark and prints
 # an "Unknown key" warning on every prompt. Upgrade in place; ~/.local/bin is
 # first in PATH, so the newer binary shadows /usr/bin/starship.
@@ -464,7 +505,6 @@ gh
 awscli
 lazygit
 git-delta
-podman
 uv
 ruff
 ollama
@@ -498,6 +538,7 @@ fi
 BREW_CASKS="
 font-jetbrains-mono-nerd-font
 ghostty
+docker-desktop
 postman
 wechatwebdevtools
 "
@@ -577,6 +618,13 @@ fi
 if ! command -v luac >/dev/null 2>&1; then
     echo "warning: luac is missing; Flycheck cannot syntax-check Lua" >&2
     missing="$missing luac"
+fi
+
+# Docker Desktop's cask links the docker CLI into the Homebrew prefix. The
+# engine itself starts when the app is launched, so only the CLI is checked.
+if ! command -v docker >/dev/null 2>&1; then
+    echo "warning: docker CLI is missing; launch Docker Desktop once" >&2
+    missing="$missing docker"
 fi
 
 if [ -n "$missing" ]; then

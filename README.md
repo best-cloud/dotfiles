@@ -120,7 +120,7 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Modern CLI | ripgrep, fd-find, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq |
 | Editors / multiplexers | neovim, emacs, zellij | neovim, emacs, zellij | Neovim, Emacs, Zellij |
 | Dev tools | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh, WeChat DevTools, Postman | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, WeChat DevTools, Postman (mosh via WSL) |
-| Containers | podman | podman | — |
+| Containers | Docker Engine (`docker.io`, `docker-compose-v2`, `docker-buildx`) on Ubuntu Server; Docker Desktop via WSL2 | Docker Desktop | Docker Desktop |
 | Node.js | fnm (upstream installer) + Node.js LTS | fnm (Homebrew) + Node.js LTS | fnm (winget) + Node.js LTS |
 | AI / Python tooling | opencode, ruff, ollama | opencode, ruff, ollama | OpenCode, Ruff (ollama via WSL) |
 | Formatters / linters | prettier, shfmt, shellcheck | prettier, shfmt, shellcheck | Prettier, shfmt, ShellCheck |
@@ -178,9 +178,24 @@ working pager.
 page. macOS ships `col` with the base system, and fish is not managed on
 Windows, so the package has no counterpart in the Homebrew or winget lists.
 
-Podman is installed on Ubuntu and macOS but not on Windows. On macOS it is only
-the client; run `podman machine init` once before the first container so it can
-start its Linux VM.
+Docker Desktop is installed on Windows (`Docker.DockerDesktop`) and macOS
+(`docker-desktop` cask). On Windows it is the engine for both Windows and the
+WSL2 Ubuntu distribution: the Windows install script enables WSL integration
+for Ubuntu, so `docker` and `docker compose` inside WSL talk to Docker Desktop
+instead of a second daemon. The integration adds the Linux user to the `docker`
+group and links `/usr/bin/docker` into the distro, so a shell that was already
+open before the integration was enabled keeps its old group list and reports
+`permission denied while trying to connect to the docker API at
+unix:///var/run/docker.sock`; start a new shell (or run `wsl --shutdown` and
+reopen) rather than adding the group by hand. Do not install a Linux Docker
+Engine in WSL2. On macOS, launch Docker Desktop once after installation to
+accept its terms and start the engine.
+
+Ubuntu Server installs Docker Engine from apt (`docker.io`) with the Compose v2
+and Buildx plugins (`docker-compose-v2`, `docker-buildx`). The install script
+enables and starts `docker.service` and adds the login user to the `docker`
+group; group membership takes effect after a new login. WSL2 is detected via
+`/proc/version` and skips this branch.
 
 OpenCode is not packaged by apt, so the Linux script uses the upstream
 installer and puts the launcher in `~/.opencode/bin`, which fish already adds to
@@ -606,6 +621,7 @@ and keeps Markdown trailing spaces.
 ├── run_onchange_after_30-spacemacs.ps1.tmpl           # clone Spacemacs (Windows)
 ├── run_onchange_after_35-windows-ssh.ps1.tmpl         # Windows OpenSSH on 22, pwsh 7
 ├── run_onchange_after_40-wsl.ps1.tmpl                 # WSL2 + Ubuntu + firewall
+├── run_onchange_after_42-docker-desktop.ps1.tmpl      # Docker Desktop + WSL integration
 ├── run_onchange_after_45-wsl-ssh.sh.tmpl              # WSL2 sshd on port 2222
 ├── run_onchange_after_50-optional-apps.sh.tmpl        # optional macOS apps
 ├── run_onchange_after_50-optional-apps-linux.sh.tmpl  # optional Linux CLI apps
@@ -1002,6 +1018,18 @@ when that matters.
   shell and sometimes a reboot; the script prints the exact command and exits
   cleanly when it is not elevated. Launch Ubuntu once after it is registered to
   create the Linux user.
+- `run_onchange_after_42-docker-desktop.ps1.tmpl` turns on Docker Desktop's
+  WSL integration for the `Ubuntu` distribution. The `--quiet` install used by
+  winget never does: with no `IntegratedWslDistros` entry in
+  `%APPDATA%\Docker\settings-store.json`, Docker Desktop 4.100 leaves the
+  distro without `/usr/bin/docker` and `docker` is `command not found` there.
+  The script adds `Ubuntu` to that list (the only key needed; Docker Desktop
+  keeps its own defaults and writes `EngineTypeWindows` itself), starts Docker
+  Desktop and waits for the engine, and only stops Docker Desktop when the list
+  actually has to change. Auto-start at login comes from the installer's
+  `HKCU\...\Run` entry, not from the `AutoStart` setting. Never install a Linux
+  Docker Engine inside WSL2: the distro's `docker` and `docker compose` are the
+  ones Docker Desktop injects.
 - The managed `~/.wslconfig` keeps `networkingMode=mirrored` and
   `firewall=true`. It intentionally sets no memory, VHD or `[experimental]`
   options: this machine has very large disk and memory, and WSL's defaults are

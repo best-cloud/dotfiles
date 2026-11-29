@@ -82,8 +82,19 @@ behavior; this file only records what agents otherwise get wrong.
 - The same tool must stay in sync across three lists: apt (linux branch of
   `...install-packages.sh.tmpl`), Homebrew formulas/casks (darwin branch), and
   winget IDs (`...install-packages.ps1.tmpl`). Tools apt may not package need a
-  `case` fallback in the linux branch. Podman is the deliberate exception: it
-  is installed on Ubuntu and macOS only, not on Windows. mosh is the other
+  `case` fallback in the linux branch. Docker is the container runtime on all
+  three platforms, but not the same package: Ubuntu Server installs Docker
+  Engine from apt (`docker.io`, `docker-compose-v2`, `docker-buildx`), while
+  Windows and macOS install Docker Desktop (`Docker.DockerDesktop` and the
+  `docker-desktop` cask). WSL2 must not install a Linux Docker Engine: it uses
+  Docker Desktop's WSL integration, configured by
+  `run_onchange_after_42-docker-desktop.ps1.tmpl`, so `docker` and
+  `docker compose` inside the distro talk to the Windows engine. Detect WSL via
+  `/proc/version` (or `.isWSL`) before adding the Engine packages. The
+  integration itself links `/usr/bin/docker` and puts the Linux user in the
+  `docker` group, so a shell opened before the integration was enabled needs a
+  restart to pick up the group; do not add the group by hand. Do not add
+  podman, uidmap or podman-compose back. mosh is the other
   exception: there is no native Windows build or winget package, so the Linux
   branch installs it in both Ubuntu Server and WSL2 Ubuntu. ollama is
   not packaged by apt (only the `python3-ollama` client library), so the Linux
@@ -380,6 +391,22 @@ behavior; this file only records what agents otherwise get wrong.
   `wsl --install --distribution Ubuntu --no-launch`, not by a winget distro
   package, so it always tracks the current LTS. The first enablement needs an
   elevated shell; the script warns instead of failing when it is not elevated.
+- Docker Desktop is the Windows container engine and belongs in the winget list
+  as `Docker.DockerDesktop`. `run_onchange_after_42-docker-desktop.ps1.tmpl`
+  enables its WSL integration for the `Ubuntu` distribution: Docker Desktop
+  4.100 writes no `IntegratedWslDistros` entry on a `--quiet` install, and
+  without it the distro gets no `/usr/bin/docker`, so the script adds `Ubuntu`
+  to `%APPDATA%\Docker\settings-store.json` and starts Docker Desktop. That
+  list is the only key required — do not reintroduce
+  `EnableIntegrationWithDefaultWslDistro`, `WslEngineEnabled` or the older
+  `settings.json` spelling `wslEngineEnabled`; Docker Desktop merges its own
+  defaults and writes `EngineTypeWindows: "wsl2"` by itself. The script stops
+  Docker Desktop only when the key is missing, so later applies never restart
+  a running engine. Login auto-start is the installer's `HKCU\...\Run` entry,
+  not the `AutoStart` setting (Docker Desktop keeps `AutoStart: false` there
+  while still starting at login). Never install a Linux Docker Engine inside
+  WSL2: the distro's `docker` and `docker compose` are injected by Docker
+  Desktop. The first GUI launch may still ask for the license.
 - Windows SSH is enabled by `run_onchange_after_35-windows-ssh.ps1.tmpl` from
   the built-in `OpenSSH.Server~~~~0.0.1.0` capability, not winget: it sets the
   `sshd` service to Automatic, starts it, and adds a `Windows SSH (TCP 22)`

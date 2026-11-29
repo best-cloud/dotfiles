@@ -1,0 +1,77 @@
+{{ if eq .chezmoi.os "windows" -}}
+# Docker Desktop does not integrate with WSL until a distribution is listed in
+# IntegratedWslDistros. A --quiet install (the winget path) never adds one, so
+# WSL2 has no docker CLI until someone flips the GUI toggle; verified against
+# 4.100, where a settings file without the key leaves /usr/bin/docker missing.
+# This only rewrites the file when Ubuntu is absent, so a running Docker
+# Desktop and its containers are left alone on later applies.
+# Rendered empty on other operating systems, so chezmoi skips it there.
+$ErrorActionPreference = 'Continue'
+
+$dockerDesktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+$docker = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin\docker.exe'
+if (-not (Test-Path $dockerDesktop)) {
+    Write-Warning 'Docker Desktop is not installed yet; the winget step will retry on the next apply.'
+    exit 0
+}
+
+$settingsFile = Join-Path $env:APPDATA 'Docker\settings-store.json'
+$settings = [pscustomobject]@{}
+if (Test-Path $settingsFile) {
+    try {
+        $settings = Get-Content -Raw $settingsFile | ConvertFrom-Json
+    } catch {
+        Write-Warning "could not parse $settingsFile; rewriting it"
+        $settings = [pscustomobject]@{}
+    }
+}
+
+$distros = @()
+if ($settings.IntegratedWslDistros) {
+    $distros = @($settings.IntegratedWslDistros)
+}
+
+if ($distros -notcontains 'Ubuntu') {
+    Write-Host '==> enabling Docker Desktop WSL integration for Ubuntu'
+    if (Get-Process 'Docker Desktop', 'com.docker.backend' -ErrorAction SilentlyContinue) {
+        & $docker desktop stop *> $null
+        for ($i = 0; $i -lt 30; $i++) {
+            if (-not (Get-Process 'Docker Desktop', 'com.docker.backend' -ErrorAction SilentlyContinue)) { break }
+            Start-Sleep -Seconds 1
+        }
+        Get-Process 'Docker Desktop', 'com.docker.backend' -ErrorAction SilentlyContinue |
+            Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+    }
+    # Docker Desktop rewrites this file on exit and merges its defaults on
+    # start, so only the list has to be written. No BOM: the parser rejects it.
+    New-Item -ItemType Directory -Force -Path (Split-Path $settingsFile) | Out-Null
+    $settings | Add-Member -NotePropertyName IntegratedWslDistros -NotePropertyValue ($distros + 'Ubuntu') -Force
+    [System.IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 10),
+        (New-Object System.Text.UTF8Encoding($false)))
+}
+
+if (-not (Get-Process 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+    Write-Host '==> starting Docker Desktop'
+    Start-Process -FilePath $dockerDesktop
+}
+
+# The first start after installation can take a couple of minutes.
+$ready = $false
+for ($i = 0; $i -lt 60; $i++) {
+    if (Test-Path $docker) {
+        & $docker info *> $null
+        if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    }
+    Start-Sleep -Seconds 3
+}
+if (-not $ready) {
+    Write-Warning 'Docker Desktop is installed but its engine is not ready yet; start it and run chezmoi apply again.'
+    exit 0
+}
+
+& wsl.exe -d Ubuntu -- sh -lc 'command -v docker >/dev/null 2>&1 && docker version >/dev/null 2>&1'
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning 'Docker Desktop is running, but Ubuntu has no docker CLI yet. Run "wsl --shutdown", reopen the distro and run chezmoi apply again.'
+}
+{{ end -}}
