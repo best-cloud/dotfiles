@@ -1,0 +1,32 @@
+{{ if eq .chezmoi.os "windows" -}}
+# Install the Catppuccin theme for VS Code.
+#
+# The managed settings select "Catppuccin Mocha"; the theme itself ships in the
+# Catppuccin.catppuccin-vsc extension. A missing or failed extension only leaves
+# VS Code's default colors, so this stays best-effort.
+# Rendered empty on other operating systems, so chezmoi skips it there.
+$ErrorActionPreference = 'Continue'
+
+# winget installs VS Code machine-wide or per user depending on the manifest and
+# the requested scope; this process may not see the updated PATH yet, so probe
+# both known locations before falling back to PATH.
+$codeCmd = @(
+    (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd')
+    (Join-Path $env:ProgramFiles 'Microsoft VS Code\bin\code.cmd')
+    (Get-Command code.cmd -ErrorAction SilentlyContinue).Source
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+if (-not $codeCmd) {
+    Write-Warning 'VS Code is not installed; skipping the Catppuccin extension.'
+    exit 0
+}
+
+$extensions = & $codeCmd --list-extensions 2>$null
+if ($extensions -notcontains 'Catppuccin.catppuccin-vsc') {
+    Write-Host 'installing: Catppuccin.catppuccin-vsc (VS Code)'
+    & $codeCmd --install-extension Catppuccin.catppuccin-vsc
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning 'Catppuccin VS Code extension installation failed'
+    }
+}
+{{ end -}}

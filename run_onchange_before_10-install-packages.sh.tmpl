@@ -534,10 +534,12 @@ fi
 
 # The Starship prompt uses Nerd Font glyphs. The font must be installed on the
 # machine that renders the terminal, so it is a macOS cask (Linux/WSL render in
-# the client terminal instead).
+# the client terminal instead). VS Code is also a desktop client: WSL uses the
+# Windows build over Remote-WSL, so the Linux branch does not install it.
 BREW_CASKS="
 font-jetbrains-mono-nerd-font
 ghostty
+visual-studio-code
 docker-desktop
 postman
 wechatwebdevtools

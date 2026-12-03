@@ -1,0 +1,34 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Install the Catppuccin theme for VS Code.
+#
+# The managed settings select "Catppuccin Mocha"; the theme itself ships in the
+# Catppuccin.catppuccin-vsc extension. A missing or failed extension only leaves
+# VS Code's default colors, so this stays best-effort.
+set -eu
+
+vscode_bin=""
+for candidate in \
+    "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" \
+    "$HOME/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"; do
+    if [ -x "$candidate" ]; then
+        vscode_bin=$candidate
+        break
+    fi
+done
+if [ -z "$vscode_bin" ] && command -v code >/dev/null 2>&1; then
+    vscode_bin=$(command -v code)
+fi
+if [ -z "$vscode_bin" ]; then
+    echo "warning: VS Code is not installed; skipping the Catppuccin extension" >&2
+    exit 0
+fi
+
+if "$vscode_bin" --list-extensions 2>/dev/null | grep -qxF 'Catppuccin.catppuccin-vsc'; then
+    exit 0
+fi
+
+echo "==> installing the Catppuccin VS Code extension"
+"$vscode_bin" --install-extension Catppuccin.catppuccin-vsc ||
+    echo "warning: Catppuccin VS Code extension installation failed" >&2
+{{ end -}}

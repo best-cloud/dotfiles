@@ -13,6 +13,11 @@ LICENSE
 .github/**
 scripts/**
 
+# Shared VS Code settings. The macOS and Windows targets include this file, so
+# it is not itself a target; there is no Linux target because WSL uses the
+# Windows client over Remote-WSL.
+.config/vscode/**
+
 # Windows-only targets. Windows Terminal and WezTerm are the Windows clients;
 # Windows Terminal settings live under %LOCALAPPDATA%.
 {{ if ne .chezmoi.os "windows" -}}
@@ -22,9 +27,11 @@ Documents/**
 .config/wezterm/**
 {{ end -}}
 
-# macOS-only targets. Ghostty is the macOS terminal.
+# macOS-only targets. Ghostty is the macOS terminal, and VS Code stores its
+# user settings under ~/Library/Application Support.
 {{ if ne .chezmoi.os "darwin" -}}
 .config/ghostty/**
+Library/Application Support/Code/**
 {{ end -}}
 
 # Linux-only targets. Ubuntu 26.04 packages bat 0.25.0, which predates the

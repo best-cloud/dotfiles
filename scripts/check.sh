@@ -212,6 +212,7 @@ check_ps1 "$ROOT/Documents/PowerShell/Modules/Catppuccin/Catppuccin.psm1"
 check_ps1 "$ROOT/scripts/lib/path.ps1"
 check_ps1 "$ROOT/scripts/lib/winget.ps1"
 check_json "$ROOT/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json"
+check_json "$ROOT/dot_config/vscode/settings.json"
 check_json "$ROOT/dot_config/opencode/cli.json"
 check_lua "$ROOT/dot_config/nvim/init.lua"
 check_lua "$ROOT/dot_config/wezterm/wezterm.lua"
@@ -254,7 +255,7 @@ mkdir -p "$tmp/bodies"
 while IFS= read -r src; do
     rel=${src#"$ROOT"/}
     case "$rel" in
-    *.ps1.tmpl | run_onchange_after_20-macos-defaults.sh.tmpl | run_onchange_after_45-wsl-ssh.sh.tmpl | run_onchange_after_50-optional-apps.sh.tmpl | run_onchange_after_50-optional-apps-linux.sh.tmpl | run_onchange_after_55-bat-theme.sh.tmpl | run_onchange_after_56-tmux-catppuccin.sh.tmpl | run_onchange_after_60-opencode-port.sh.tmpl) ;;
+    *.ps1.tmpl | run_onchange_after_20-macos-defaults.sh.tmpl | run_onchange_after_45-wsl-ssh.sh.tmpl | run_onchange_after_50-optional-apps.sh.tmpl | run_onchange_after_50-optional-apps-linux.sh.tmpl | run_onchange_after_55-bat-theme.sh.tmpl | run_onchange_after_56-tmux-catppuccin.sh.tmpl | run_onchange_after_57-vscode-catppuccin.sh.tmpl | run_onchange_after_60-opencode-port.sh.tmpl) ;;
     *) continue ;;
     esac
     out="$tmp/bodies/$(printf '%s' "$rel" | sed 's|/|__|g; s|\.tmpl$||')"
@@ -279,6 +280,8 @@ if [ "$(uname -s)" = Linux ]; then
         run_onchange_after_40-wsl.ps1 \
         run_onchange_after_50-optional-apps.sh \
         run_onchange_after_50-optional-apps.ps1 \
+        run_onchange_after_57-vscode-catppuccin.sh \
+        run_onchange_after_57-vscode-catppuccin.ps1 \
         run_onchange_before_10-install-packages.ps1; do
         if [ -f "$render_dir/$name" ] &&
             [ -n "$(tr -d '[:space:]' <"$render_dir/$name")" ]; then

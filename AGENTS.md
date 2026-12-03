@@ -190,6 +190,18 @@ behavior; this file only records what agents otherwise get wrong.
   `anomalyco/tap/opencode-v2` Homebrew tap outside `BREW_PACKAGES`, and Windows
   uses `Anomaly.OpenCode`. Ruff is in all three lists (apt falls back to
   `uv tool install ruff`).
+- VS Code is a desktop client, not a Linux package: macOS installs the
+  `visual-studio-code` cask and Windows installs `Microsoft.VisualStudioCode`
+  with winget. Do not add a GUI package to the apt list; WSL uses the Windows
+  build over Remote-WSL and the `code` command comes from the Windows `PATH`.
+  The settings live once in `dot_config/vscode/settings.json`, which is
+  repo-only (ignored in `.chezmoiignore`) and included by the macOS
+  (`Library/Application Support/Code/User/settings.json.tmpl`) and Windows
+  (`AppData/Roaming/Code/User/settings.json.tmpl`) user settings targets.
+  `run_onchange_after_57-vscode-catppuccin.sh.tmpl` and `.ps1.tmpl` install the
+  `Catppuccin.catppuccin-vsc` extension, which supplies the managed
+  "Catppuccin Mocha" theme; keybindings stay unmanaged so personal bindings
+  survive `chezmoi apply`.
 - Prettier is installed through npm on Linux, macOS and Windows (on Unix it
   runs after fnm has put Node.js on `PATH`, into `~/.local`). shfmt and
   shellcheck are in all three lists. Spacemacs uses none of them: only the
@@ -217,9 +229,9 @@ behavior; this file only records what agents otherwise get wrong.
 - Catppuccin Mocha is the only theme. Every installed CLI/TUI tool with an
   official Catppuccin port uses the Mocha flavor and the mauve accent: bat,
   btop, delta, eza, fish, fzf, lazygit, Neovim, OpenCode, PowerShell, Spacemacs,
-  Starship, tmux and Zellij (the terminals already use it). Do not add another
-  flavor or a different theme; `htop` has no Catppuccin port and keeps its
-  colors. `FZF_DEFAULT_OPTS` must stay identical in fish and the PS7 profile.
+  Starship, tmux, VS Code and Zellij (the terminals already use it). Do not add
+  another flavor or a different theme; `htop` has no Catppuccin port and keeps
+  its colors. `FZF_DEFAULT_OPTS` must stay identical in fish and the PS7 profile.
   Neovim uses the official `catppuccin/nvim` plugin through Neovim 0.12's
   built-in `vim.pack`: `init.lua` calls `vim.pack.add` (with `confirm = false`)
   and then `require("catppuccin").setup({ flavour = "mocha" })`. Do not add a

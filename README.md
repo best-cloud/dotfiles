@@ -13,7 +13,8 @@ Design principles:
 - **Catppuccin Mocha everywhere** — every CLI/TUI tool with an official
   Catppuccin port uses the Mocha flavor with the mauve accent: bat, btop,
   delta, eza, fish, fzf, lazygit, Neovim, OpenCode, PowerShell, Spacemacs,
-  Starship, tmux and Zellij. The terminals and Windows Terminal already use it.
+  Starship, tmux, VS Code and Zellij. The terminals and Windows Terminal
+  already use it.
   Neovim uses the official `catppuccin/nvim` plugin through Neovim 0.12's
   built-in `vim.pack`, so no third-party plugin manager is involved. Neovim
   0.11 (Ubuntu 26.04) has no `vim.pack` and keeps the default colors.
@@ -118,7 +119,7 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Shell / prompt | fish, starship | fish, starship | PowerShell 7, Starship |
 | Core CLI | git, git-lfs, curl, wget, build-essential, unzip, zip, zstd, bsdextrautils (col) | git, git-lfs, wget | Git, Git LFS |
 | Modern CLI | ripgrep, fd-find, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq |
-| Editors / multiplexers | neovim, emacs, zellij | neovim, emacs, zellij | Neovim, Emacs, Zellij |
+| Editors / multiplexers | neovim, emacs, zellij | neovim, emacs, zellij, VS Code | Neovim, Emacs, Zellij, VS Code |
 | Dev tools | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh, WeChat DevTools, Postman | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, WeChat DevTools, Postman (mosh via WSL) |
 | Containers | Docker Engine (`docker.io`, `docker-compose-v2`, `docker-buildx`) on Ubuntu Server; Docker Desktop via WSL2 | Docker Desktop | Docker Desktop |
 | Node.js | fnm (upstream installer) + Node.js LTS | fnm (Homebrew) + Node.js LTS | fnm (winget) + Node.js LTS |
@@ -220,6 +221,28 @@ from the WSL2 Ubuntu distribution instead.
 mosh is installed on both Ubuntu Server and WSL (the same apt package), and on
 macOS. It has no native Windows build or winget package, so on Windows it is
 available through the WSL2 Ubuntu distribution; run it as `wsl mosh <host>`.
+
+### VS Code
+
+VS Code is a desktop client, so it stays out of the apt list and is not installed
+inside WSL. macOS installs the `visual-studio-code` Homebrew cask and Windows
+installs `Microsoft.VisualStudioCode` with winget. In WSL, use the Windows build
+with the Remote-WSL extension: the Windows installer puts `code` on the Windows
+`PATH`, which WSL appends, so `code .` from the distro opens the folder on the
+Windows side.
+
+Both platforms manage the same user settings, kept once in
+`dot_config/vscode/settings.json` and applied at the platform path
+(`~/Library/Application Support/Code/User/settings.json` on macOS and
+`%APPDATA%\Code\User\settings.json` on Windows). The settings select the
+Catppuccin Mocha theme and the JetBrainsMono Nerd Font, keep LF endings, trim
+trailing whitespace and turn telemetry off. The theme itself comes from the
+`Catppuccin.catppuccin-vsc` extension, installed by
+`run_onchange_after_57-vscode-catppuccin.sh.tmpl` on macOS and
+`run_onchange_after_57-vscode-catppuccin.ps1.tmpl` on Windows when VS Code is
+present; without it VS Code falls back to its default colors. Keybindings stay
+unmanaged so personal bindings survive `chezmoi apply`. If an extension install
+was skipped, run `code --install-extension Catppuccin.catppuccin-vsc`.
 
 ### SSH and mosh access
 
@@ -517,6 +540,7 @@ share one palette:
 | Spacemacs | `dot_spacemacs` (`catppuccin-theme` from MELPA with `catppuccin-flavor` set to `mocha`) |
 | Starship | `dot_config/starship.toml` (`catppuccin_mocha` palette) |
 | tmux | `dot_config/tmux/tmux.conf` plus the cloned `catppuccin/tmux` plugin |
+| VS Code | `dot_config/vscode/settings.json`, included by the macOS and Windows user settings; `run_onchange_after_57-vscode-catppuccin.*` installs the extension |
 | Zellij | `dot_config/zellij/config.kdl.tmpl` (built-in theme) |
 
 The bat theme, btop theme, delta gitconfig, eza YAML, fish theme and PowerShell
@@ -600,12 +624,16 @@ and keeps Markdown trailing spaces.
 │   ├── nvim/init.lua                   # core config + catppuccin/nvim via vim.pack
 │   ├── yt-dlp/config                   # optional yt-dlp/Deno/archive settings
 │   ├── uv/uv.toml                      # TUNA proxy index for uv (Unix)
+│   ├── vscode/settings.json            # shared VS Code user settings
 │   ├── wezterm/wezterm.lua             # WezTerm (alternative), WSL2 Ubuntu only
 │   └── ghostty/config.ghostty          # macOS terminal
 ├── AppData/
 │   ├── Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/
 │   │   └── LocalState/settings.json    # Windows Terminal, Catppuccin Mocha
+│   ├── Roaming/Code/User/settings.json.tmpl   # VS Code user settings (Windows)
 │   └── Roaming/uv/uv.toml              # TUNA proxy index for uv (Windows)
+├── Library/Application Support/Code/User/
+│   └── settings.json.tmpl              # VS Code user settings (macOS)
 ├── Documents/
 │   ├── PowerShell/
 │   │   ├── Microsoft.PowerShell_profile.ps1.tmpl   # PowerShell 7
@@ -627,7 +655,10 @@ and keeps Markdown trailing spaces.
 ├── run_onchange_after_50-optional-apps-linux.sh.tmpl  # optional Linux CLI apps
 ├── run_onchange_after_50-optional-apps.ps1.tmpl       # optional Windows apps
 ├── run_onchange_after_55-bat-theme.sh.tmpl            # Catppuccin theme for Ubuntu's bat
-└── run_onchange_after_56-tmux-catppuccin.sh.tmpl      # clone the Catppuccin tmux plugin
+├── run_onchange_after_56-tmux-catppuccin.sh.tmpl      # clone the Catppuccin tmux plugin
+├── run_onchange_after_57-vscode-catppuccin.sh.tmpl    # Catppuccin VS Code extension (macOS)
+├── run_onchange_after_57-vscode-catppuccin.ps1.tmpl   # Catppuccin VS Code extension (Windows)
+└── run_onchange_after_60-opencode-port.sh.tmpl        # pin OpenCode's WSL service port
 ```
 
 ## How the scripts work
@@ -1265,8 +1296,12 @@ chezmoi verify
   `run_onchange_after_55-bat-theme.sh.tmpl`; run `bat cache --build` after
   deleting `~/.cache/bat`. If an even older binary is first on `PATH`, upgrade
   it or remove the `--theme` line from `~/.config/bat/config`.
-- **A Catppuccin theme is missing (btop, eza, Neovim, tmux or OpenCode)** — run
-  `chezmoi apply`. eza reads `EZA_CONFIG_DIR`, OpenCode reads
+- **VS Code shows its default theme** — the extension install is best-effort and
+  only runs while `code` is available. Open a new shell and run
+  `code --install-extension Catppuccin.catppuccin-vsc`; the managed settings
+  already select "Catppuccin Mocha".
+- **A Catppuccin theme is missing (btop, eza, Neovim, tmux, OpenCode or VS
+  Code)** — run `chezmoi apply`. eza reads `EZA_CONFIG_DIR`, OpenCode reads
   `~/.config/opencode/cli.json` (not `opencode.json`), and tmux needs the
   plugin cloned by `run_onchange_after_56-tmux-catppuccin.sh.tmpl` (git plus
   network). Neovim 0.12+ installs `catppuccin/nvim` with `vim.pack` on its first
