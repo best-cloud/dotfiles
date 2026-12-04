@@ -133,7 +133,12 @@ behavior; this file only records what agents otherwise get wrong.
   managed `~/.gitconfig` and the next `chezmoi apply` removes the filters.
   `core.pager` is `delta || less -FRX`, so a missing delta still leaves a
   working pager. `direnv` is also in all three lists and is hooked by fish and
-  the PowerShell profile.
+  the PowerShell profile. `ffmpeg` is in all three lists as a mandatory
+  development tool (`ffmpeg` on apt/Homebrew, `Gyan.FFmpeg` on winget) and
+  provides `ffprobe` on every platform; do not move it back into the optional
+  lists. Windows must use the official Gyan.dev builds, not yt-dlp's
+  `yt-dlp.FFmpeg` distribution, because both put `ffmpeg.exe`/`ffprobe.exe` on
+  `PATH`; the Windows script warns while the old package is still installed.
   Ubuntu names the `fd` and `bat` binaries `fdfind` and `batcat`; the Linux
   package script links them into `~/.local/bin` as `fd` and `bat` for scripts,
   fzf, Emacs and non-fish shells. Keep the fish wrappers as the fallback.
@@ -150,7 +155,8 @@ behavior; this file only records what agents otherwise get wrong.
   mandatory lists: do not move them into the mandatory lists, duplicate them
   across both stages, or add an apt branch to the macOS/Windows scripts. The
   Linux list (`run_onchange_after_50-optional-apps-linux.sh.tmpl`) is CLI-only
-  and owns `ffmpeg`, `deno` and `yt-dlp`; it may use apt/sudo for `ffmpeg`.
+  and owns `deno` and `yt-dlp`; it does not need root any more now that ffmpeg
+  lives in the mandatory apt list.
   Their templates read the flag with `(get . "installOptionalApps")`, so
   configs created before the key existed still render as disabled.
 - Node.js is the deliberate exception: it is never installed by apt, Homebrew or
@@ -175,13 +181,13 @@ behavior; this file only records what agents otherwise get wrong.
   `Amazon.AWSCLI` on winget). AWS CDK ships only through npm, so each branch
   installs `aws-cdk` after fnm: `~/.local` on Unix and `%APPDATA%\npm` on
   Windows, the same prefixes as prettier.
-- Optional yt-dlp always gets its strongly recommended dependencies: ffmpeg/
-  ffprobe, yt-dlp-ejs and Deno. Linux installs ffmpeg with apt, Deno with the
-  upstream installer into `~/.deno/bin` (`-y --no-modify-path`, added by fish
-  and the profile; without `-y` the bundled shell setup still prompts and
-  defaults to editing `~/.bashrc` and `~/.profile`) and `yt-dlp[default]` with
-  uv; macOS uses the `ffmpeg`, `deno`
-  and `yt-dlp` formulae; Windows uses `yt-dlp.FFmpeg`, `DenoLand.Deno` and
+- Optional yt-dlp always gets its strongly recommended dependencies. ffmpeg/
+  ffprobe are mandatory in all three package lists now, so the optional stage
+  only adds yt-dlp-ejs and Deno: Linux installs Deno with the upstream
+  installer into `~/.deno/bin` (`-y --no-modify-path`, added by fish and the
+  profile; without `-y` the bundled shell setup still prompts and defaults to
+  editing `~/.bashrc` and `~/.profile`) and `yt-dlp[default]` with uv; macOS
+  uses the `deno` and `yt-dlp` formulae; Windows uses `DenoLand.Deno` and
   `yt-dlp.yt-dlp`. `dot_config/yt-dlp/config` selects `--js-runtimes deno`,
   allows `--remote-components ejs:npm` and sets
   `--download-archive ./archive.txt` (relative to the current directory).

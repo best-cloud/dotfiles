@@ -14,23 +14,9 @@ PATH="$HOME/.deno/bin:$HOME/.local/bin:$PATH"
 export PATH
 has() { native_cmd "$1"; }
 
-# yt-dlp's strongly recommended dependencies are ffmpeg/ffprobe and a
-# JavaScript runtime for yt-dlp-ejs; this uses Deno. ffprobe ships with the
-# ffmpeg package.
-if ! dpkg -s ffmpeg >/dev/null 2>&1; then
-    if ! can_root; then
-        echo "warning: root or sudo is required to install ffmpeg; skipping ffmpeg" >&2
-    else
-        if [ "$(id -u)" -ne 0 ]; then
-            sudo -v
-        fi
-        echo "==> apt-get install: ffmpeg"
-        as_root env DEBIAN_FRONTEND=noninteractive \
-            apt-get install -y --no-install-recommends ffmpeg ||
-            echo "warning: ffmpeg installation failed" >&2
-    fi
-fi
-
+# yt-dlp's strongly recommended remaining dependency here is a JavaScript
+# runtime for yt-dlp-ejs; this uses Deno. ffmpeg/ffprobe are mandatory now and
+# are installed by run_onchange_before_10-install-packages.sh.tmpl.
 if ! has deno; then
     echo "==> installing deno (not packaged by apt)"
     # --no-modify-path: fish and the PowerShell profile add ~/.deno/bin.

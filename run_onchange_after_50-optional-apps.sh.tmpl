@@ -16,10 +16,11 @@ if ! command -v brew >/dev/null 2>&1; then
     exit 0
 fi
 
-# yt-dlp's strongly recommended dependencies: ffmpeg/ffprobe, yt-dlp-ejs (the
-# formula includes it) and Deno as the JavaScript runtime for yt-dlp-ejs.
+# yt-dlp's strongly recommended remaining dependencies: yt-dlp-ejs (the formula
+# includes it) and Deno as the JavaScript runtime for yt-dlp-ejs. ffmpeg and
+# ffprobe are mandatory now and come from
+# run_onchange_before_10-install-packages.sh.tmpl.
 BREW_TOOLS="
-ffmpeg
 deno
 yt-dlp
 "

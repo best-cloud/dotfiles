@@ -37,7 +37,8 @@ STARSHIP_MIN_VERSION=1.27.0
 # overstrike codes before bat renders a man page. openssh-server provides the
 # WSL2 sshd (configured on port 2222 by run_onchange_after_45-wsl-ssh.sh.tmpl);
 # it is Linux-only because macOS and Windows have their own SSH servers. zstd
-# is required by the upstream Ollama installer.
+# is required by the upstream Ollama installer. ffmpeg provides ffmpeg/ffprobe
+# for yt-dlp and general media work; it is mandatory, not an optional app.
 PACKAGES="
 ca-certificates
 curl
@@ -48,6 +49,7 @@ build-essential
 unzip
 zip
 zstd
+ffmpeg
 fish
 ripgrep
 fd-find
@@ -395,6 +397,13 @@ if ! has luac; then
     missing="$missing luac"
 fi
 
+# ffmpeg is a mandatory development tool now that yt-dlp depends on it. apt
+# ships ffprobe in the same package, so check both to catch a partial install.
+if ! has ffmpeg || ! has ffprobe; then
+    echo "warning: ffmpeg/ffprobe are missing; yt-dlp and media tooling need them" >&2
+    missing="$missing ffmpeg"
+fi
+
 # Ubuntu Server runs Docker Engine directly. WSL2 gets the docker CLI and
 # engine from Docker Desktop's WSL integration, so it must not install or
 # start a second engine here.
@@ -514,6 +523,7 @@ shellcheck
 diffutils
 gnu-tar
 wget
+ffmpeg
 "
 
 # gnu-tar is macOS-only: quelpa/package-build prefer `gtar` over the system
@@ -620,6 +630,12 @@ fi
 if ! command -v luac >/dev/null 2>&1; then
     echo "warning: luac is missing; Flycheck cannot syntax-check Lua" >&2
     missing="$missing luac"
+fi
+
+# ffmpeg is a mandatory development tool now that yt-dlp depends on it.
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+    echo "warning: ffmpeg/ffprobe are missing; yt-dlp and media tooling need them" >&2
+    missing="$missing ffmpeg"
 fi
 
 # Docker Desktop's cask links the docker CLI into the Homebrew prefix. The

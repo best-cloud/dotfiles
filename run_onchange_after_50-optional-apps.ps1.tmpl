@@ -22,9 +22,10 @@ $packages = @(
     'SumatraPDF.SumatraPDF'
     'Tencent.WeChat.Universal'
     'NetEase.CloudMusic'
-    # yt-dlp's strongly recommended dependencies: ffmpeg/ffprobe and Deno as
-    # the JavaScript runtime for yt-dlp-ejs (the yt-dlp executable bundles it).
-    'yt-dlp.FFmpeg'
+    # yt-dlp's strongly recommended remaining dependencies: Deno as the
+    # JavaScript runtime for yt-dlp-ejs (the yt-dlp executable bundles it).
+    # ffmpeg/ffprobe are mandatory now and come from Gyan.FFmpeg in
+    # run_onchange_before_10-install-packages.ps1.tmpl.
     'DenoLand.Deno'
     'yt-dlp.yt-dlp'
 )

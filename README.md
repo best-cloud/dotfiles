@@ -125,6 +125,7 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Node.js | fnm (upstream installer) + Node.js LTS | fnm (Homebrew) + Node.js LTS | fnm (winget) + Node.js LTS |
 | AI / Python tooling | opencode, ruff, ollama | opencode, ruff, ollama | OpenCode, Ruff (ollama via WSL) |
 | Formatters / linters | prettier, shfmt, shellcheck | prettier, shfmt, shellcheck | Prettier, shfmt, ShellCheck |
+| Media | ffmpeg (`ffmpeg`/`ffprobe`) | ffmpeg (`ffmpeg`/`ffprobe`) | Gyan.FFmpeg (official builds) |
 | Language runtime | lua (`lua5.4`) | lua | Lua (`DEVCOM.Lua`) |
 | Optional daily-use apps | see below (CLI tools) | see below | see below |
 | Terminal | — (client terminal) | Ghostty | Windows Terminal, WezTerm |
@@ -364,21 +365,29 @@ defaults to no, and the answer is stored as `installOptionalApps` in
 `Install optional apps ... [y/N]` prompt, enter `y` (or `yes`/`true`) to
 install the list, or `n` (or `no`/`false`, or just Enter) to skip it.
 
-- Linux (apt + uv + upstream installers): `ffmpeg`, `deno`, `yt-dlp`.
-- macOS (Homebrew formulae and casks): `ffmpeg`, `deno`, `yt-dlp`, plus the
+- Linux (uv + upstream installers): `deno`, `yt-dlp`.
+- macOS (Homebrew formulae and casks): `deno`, `yt-dlp`, plus the
   desktop casks `1password`, `google-chrome`, `flclash`, `notion`,
   `onlyoffice`, `iina`, `wechat`, `neteasemusic`, `openvpn-connect`,
   `windows-app`.
-- Windows (winget): `yt-dlp.FFmpeg`, `DenoLand.Deno`, `yt-dlp.yt-dlp`, plus the
+- Windows (winget): `DenoLand.Deno`, `yt-dlp.yt-dlp`, plus the
   desktop packages `AgileBits.1Password`, `Flow-Launcher.Flow-Launcher`,
   `Google.Chrome.EXE`, `chen08209.FlClash`, `Notion.Notion`,
   `ONLYOFFICE.DesktopEditors`, `Daum.PotPlayer`, `SumatraPDF.SumatraPDF`,
   `Tencent.WeChat.Universal`, `NetEase.CloudMusic`.
 
+`ffmpeg`/`ffprobe` are mandatory development tools, installed by the main
+package lists: Ubuntu and macOS use the apt/Homebrew `ffmpeg` package, and
+Windows uses `Gyan.FFmpeg`, the official Gyan.dev Windows build linked from
+`ffmpeg.org`, not yt-dlp's `yt-dlp.FFmpeg` distribution. Both packages put
+`ffmpeg.exe` and `ffprobe.exe` on `PATH`, so an existing machine that installed
+the old package should run `winget uninstall yt-dlp.FFmpeg` once (the install
+script warns while it is still present).
+
 `yt-dlp` gets its strongly recommended dependencies on every platform:
-`ffmpeg`/`ffprobe`, `yt-dlp-ejs` (bundled by the Homebrew formula and the
-official Windows executable, and installed through uv's `default` extra on
-Linux) and Deno as the JavaScript runtime. The managed
+`ffmpeg`/`ffprobe` from the lists above, `yt-dlp-ejs` (bundled by the Homebrew
+formula and the official Windows executable, and installed through uv's
+`default` extra on Linux) and Deno as the JavaScript runtime. The managed
 `~/.config/yt-dlp/config` selects Deno, allows `ejs:npm` remote components and
 keeps a per-directory `archive.txt` download archive; XDG config is used on
 Windows too because the profile sets `XDG_CONFIG_HOME`.

@@ -33,6 +33,7 @@ $packages = @(
     'jqlang.jq'
     'direnv.direnv'
     'dandavison.delta'
+    'Gyan.FFmpeg'
     'Neovim.Neovim'
     'GNU.Emacs'
     'Microsoft.VisualStudioCode'
@@ -68,6 +69,16 @@ foreach ($id in $packages) {
 
 if ($failed.Count -gt 0) {
     Write-Warning "Some winget packages failed: $($failed -join ', ')"
+}
+
+# ffmpeg comes from the official Gyan.dev builds (the Windows builds linked from
+# ffmpeg.org), not from yt-dlp's distribution. Earlier revisions installed
+# yt-dlp.FFmpeg, which also puts ffmpeg.exe and ffprobe.exe on PATH; remove the
+# old package so only the official builds remain.
+if (Test-WingetPackage 'yt-dlp.FFmpeg') {
+    Write-Warning ("yt-dlp.FFmpeg is still installed next to Gyan.FFmpeg; " +
+        "run 'winget uninstall yt-dlp.FFmpeg' so only the official ffmpeg " +
+        'build stays on PATH.')
 }
 
 # Node.js is managed by fnm on every platform, never by the Node.js MSI. winget
