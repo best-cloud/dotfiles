@@ -142,9 +142,13 @@ behavior; this file only records what agents otherwise get wrong.
   `yazi` is in all three lists (`yazi` on Homebrew and winget's `sxyazi.yazi`;
   Ubuntu 26.04 does not package it, so the Linux branch falls back to the
   upstream `yazi-<arch>-unknown-linux-musl.zip` release and installs both `yazi`
-  and `ya` into `~/.local/bin`). Its helpers are mandatory too: `file` on
-  apt/Homebrew (Windows uses Git for Windows' `file.exe` through
-  `YAZI_FILE_ONE`), `7zip`/`sevenzip`/`7zip.7zip`,
+  and `ya` into `~/.local/bin`). `sxyazi.yazi` is a zip-based portable package,
+  so winget extracts it under `%LOCALAPPDATA%\Microsoft\WinGet\Packages` and
+  adds that versioned directory to the user `PATH` instead of creating shims in
+  `WinGet\Links`; the Windows script therefore probes the package directory as
+  well, see the yazi check in `...install-packages.ps1.tmpl`. Its helpers are
+  mandatory too: `file` on apt/Homebrew (Windows uses Git for Windows'
+  `file.exe` through `YAZI_FILE_ONE`), `7zip`/`sevenzip`/`7zip.7zip`,
   `poppler-utils`/`poppler`/`oschwartz10612.Poppler`,
   `resvg`/`linebender.resvg` and `imagemagick`/`ImageMagick.ImageMagick`, plus
   the Linux-only `wl-clipboard` and `xclip` (macOS and Windows have native

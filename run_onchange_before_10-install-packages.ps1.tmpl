@@ -184,15 +184,27 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     $missing += 'git-lfs'
 }
 
-# yazi's winget package installs both yazi.exe and ya.exe as portable shims.
-# Probe the WinGet links directory first because this process may not see the
-# updated PATH yet.
+# yazi's winget package is a zip-based portable package: winget extracts it
+# under WinGet\Packages and adds that versioned directory to the user PATH
+# instead of creating a shim in WinGet\Links. This process does not see the new
+# PATH entry, so probe Links, the current PATH and the package directory.
 $yaziBin = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+$yaziPackages = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
+$yaziDirs = @(
+    $yaziBin
+) + @(
+    Get-ChildItem $yaziPackages -Directory -Filter 'sxyazi.yazi_*' -ErrorAction SilentlyContinue |
+        ForEach-Object FullName
+)
 foreach ($exe in 'yazi.exe', 'ya.exe') {
     $found = @(
         (Join-Path $yaziBin $exe)
         (Get-Command $exe -ErrorAction SilentlyContinue).Source
     ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if (-not $found) {
+        $found = Get-ChildItem $yaziDirs -Recurse -Filter $exe -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
     if (-not $found) {
         Write-Warning "$exe is missing; the managed file manager will not start"
         $missing += 'yazi'
