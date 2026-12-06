@@ -523,7 +523,9 @@ each tool has a single config file:
 yazi is not in that table because Unix already reads `~/.config/yazi`; the
 PowerShell profile sets `YAZI_CONFIG_HOME` for the same directory on Windows and
 points `YAZI_FILE_ONE` at Git for Windows' `file.exe`, which yazi requires to
-detect file types there.
+detect file types there. It also adds `C:\Program Files\7-Zip` to `PATH`, because
+yazi's archive preview spawns `7zz` or `7z` and the 7-Zip installer leaves that
+directory off `PATH`.
 
 Ubuntu 26.04 packages bat 0.25.0, which predates the Catppuccin themes bundled
 by bat 0.26.0. The theme is therefore managed in `dot_config/bat/themes/` on
@@ -1034,7 +1036,9 @@ when that matters.
   `XDG_CONFIG_HOME` on Windows, so the profile also sets `ZELLIJ_CONFIG_DIR`.
   yazi reads `%APPDATA%\yazi\config`, so it gets `YAZI_CONFIG_HOME` pointed at
   `~/.config/yazi`; the profile also sets `YAZI_FILE_ONE` to Git for Windows'
-  `usr\bin\file.exe`, the only supported `file(1)` provider for yazi there.
+  `usr\bin\file.exe`, the only supported `file(1)` provider for yazi there, and
+  adds `C:\Program Files\7-Zip` to `PATH` so yazi's archive preview can find
+  `7z` (the 7-Zip installer does not add it).
 - The profile also points `BAT_CONFIG_PATH`, `EZA_CONFIG_DIR`,
   `RIPGREP_CONFIG_PATH`, `GH_CONFIG_DIR`, `LG_CONFIG_FILE` and
   `YAZI_CONFIG_HOME` at the shared `~/.config` files, exports

@@ -35,6 +35,14 @@ if (Test-Path $gitLfsBin) {
     Add-PathEntry $gitLfsBin
 }
 
+# yazi's archive preview spawns `7zz` or `7z` from PATH, and the 7-Zip
+# installer does not add its directory to PATH, so zip/tar previews fail
+# without this entry.
+$sevenZipBin = Join-Path $env:ProgramFiles '7-Zip'
+if (Test-Path (Join-Path $sevenZipBin '7z.exe')) {
+    Add-PathEntry $sevenZipBin
+}
+
 # Node.js is managed by fnm on every platform. `--use-on-cd` switches versions
 # automatically in directories with a .node-version or .nvmrc file. fnm
 # downloads from nodejs.org by default; use the TUNA mirror, the same one the

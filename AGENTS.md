@@ -155,6 +155,10 @@ behavior; this file only records what agents otherwise get wrong.
   clipboard support). ffmpeg, jq, fd, ripgrep, fzf and zoxide are already in the
   lists. Do not drop the helper packages: without them yazi silently degrades
   archive, PDF, SVG, font/HEIC/JPEG XL previews and clipboard integration.
+  yazi's archive preview spawns `7zz` or `7z` from `PATH`, and 7-Zip's own
+  installer does not add `C:\Program Files\7-Zip` to it, so the PS7 profile adds
+  that directory; without it zip/tar previews disappear (a manually installed
+  NanaZip used to supply the command).
   Ubuntu names the `fd` and `bat` binaries `fdfind` and `batcat`; the Linux
   package script links them into `~/.local/bin` as `fd` and `bat` for scripts,
   fzf, Emacs and non-fish shells. Keep the fish wrappers as the fallback.
