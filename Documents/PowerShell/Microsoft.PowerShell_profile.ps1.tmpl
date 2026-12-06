@@ -106,6 +106,17 @@ if (-not $env:HOME) {
 # ~/.config/zellij/config.kdl managed by chezmoi.
 $env:ZELLIJ_CONFIG_DIR = Join-Path $HOME '.config\zellij'
 
+# yazi reads %APPDATA%\yazi\config on Windows, so point it at the shared
+# ~/.config/yazi/theme.toml managed by chezmoi.
+$env:YAZI_CONFIG_HOME = Join-Path $HOME '.config\yazi'
+
+# yazi relies on file(1) to detect mime types. Git for Windows ships a capable
+# copy, and YAZI_FILE_ONE is the only supported way to point yazi at it.
+$yaziFile = Join-Path $env:ProgramFiles 'Git\usr\bin\file.exe'
+if (Test-Path $yaziFile) {
+    $env:YAZI_FILE_ONE = $yaziFile
+}
+
 # Zellij opens cmd.exe for new panes when SHELL is unset. Point it at the
 # PowerShell that loaded this profile so panes start in PowerShell instead.
 if ($PSVersionTable.PSVersion.Major -ge 6) {

@@ -15,6 +15,8 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 # provided by the WSL2 Ubuntu distribution instead of a native install: mosh
 # has no native Windows build or winget package, and Windows uses the WSL2
 # Ollama. From Windows, run them as `wsl mosh ...` and `wsl ollama ...`.
+# yazi needs file(1); the PS7 profile points YAZI_FILE_ONE at the copy that Git
+# for Windows ships, because that is the only supported way to provide it.
 $packages = @(
     'Microsoft.PowerShell'
     'Git.Git'
@@ -30,6 +32,11 @@ $packages = @(
     'eza-community.eza'
     'junegunn.fzf'
     'ajeetdsouza.zoxide'
+    'sxyazi.yazi'
+    '7zip.7zip'
+    'oschwartz10612.Poppler'
+    'linebender.resvg'
+    'ImageMagick.ImageMagick'
     'jqlang.jq'
     'direnv.direnv'
     'dandavison.delta'
@@ -175,6 +182,22 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     }
 } else {
     $missing += 'git-lfs'
+}
+
+# yazi's winget package installs both yazi.exe and ya.exe as portable shims.
+# Probe the WinGet links directory first because this process may not see the
+# updated PATH yet.
+$yaziBin = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+foreach ($exe in 'yazi.exe', 'ya.exe') {
+    $found = @(
+        (Join-Path $yaziBin $exe)
+        (Get-Command $exe -ErrorAction SilentlyContinue).Source
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if (-not $found) {
+        Write-Warning "$exe is missing; the managed file manager will not start"
+        $missing += 'yazi'
+        break
+    }
 }
 
 Write-Host 'Windows packages complete. Open a new terminal to pick up PATH changes.'

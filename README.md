@@ -13,7 +13,7 @@ Design principles:
 - **Catppuccin Mocha everywhere** — every CLI/TUI tool with an official
   Catppuccin port uses the Mocha flavor with the mauve accent: bat, btop,
   delta, eza, fish, fzf, lazygit, Neovim, OpenCode, PowerShell, Spacemacs,
-  Starship, tmux, VS Code and Zellij. The terminals and Windows Terminal
+  Starship, tmux, VS Code, yazi and Zellij. The terminals and Windows Terminal
   already use it.
   Neovim uses the official `catppuccin/nvim` plugin through Neovim 0.12's
   built-in `vim.pack`, so no third-party plugin manager is involved. Neovim
@@ -119,6 +119,7 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Shell / prompt | fish, starship | fish, starship | PowerShell 7, Starship |
 | Core CLI | git, git-lfs, curl, wget, build-essential, unzip, zip, zstd, bsdextrautils (col) | git, git-lfs, wget | Git, Git LFS |
 | Modern CLI | ripgrep, fd-find, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq |
+| File manager | yazi (upstream musl binary) + file, 7zip, poppler-utils, resvg, ImageMagick, wl-clipboard, xclip | yazi + sevenzip, poppler, resvg, ImageMagick | yazi (`sxyazi.yazi`) + 7-Zip, Poppler, resvg, ImageMagick (`file` from Git for Windows) |
 | Editors / multiplexers | neovim, emacs, zellij | neovim, emacs, zellij, VS Code | Neovim, Emacs, Zellij, VS Code |
 | Dev tools | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, mosh, WeChat DevTools, Postman | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, WeChat DevTools, Postman (mosh via WSL) |
 | Containers | Docker Engine (`docker.io`, `docker-compose-v2`, `docker-buildx`) on Ubuntu Server; Docker Desktop via WSL2 | Docker Desktop | Docker Desktop |
@@ -140,11 +141,11 @@ OpenSSH Server is a Windows capability rather than a winget package.
 
 The Linux install script always checks apt first. If the release does not
 package a tool, it falls back to the upstream installer: `starship`, `uv` and
-`fnm` use their install scripts, zellij uses the GitHub release binary, `ruff`
-uses `uv tool install`, and prettier uses npm. Ollama and OpenCode are not
-packaged by apt at all, so they use their upstream installers. `eza`,
-`lazygit` and `git-delta` are installed from apt when the release provides
-them; otherwise the script prints a warning and continues, and the shell/Git
+`fnm` use their install scripts, zellij and yazi use their GitHub release
+binaries, `ruff` uses `uv tool install`, and prettier uses npm. Ollama and
+OpenCode are not packaged by apt at all, so they use their upstream installers.
+`eza`, `lazygit` and `git-delta` are installed from apt when the release
+provides them; otherwise the script prints a warning and continues, and the
 config still works without them (`core.pager` falls back to `less`). apt
 installs are retried one package at a time when a batch fails, so one
 unavailable package does not block the rest of the list.
@@ -519,6 +520,11 @@ each tool has a single config file:
 | GitHub CLI | `GH_CONFIG_DIR` | `dot_config/gh/config.yml` (SSH protocol, `gh pc/pv/co` aliases) |
 | lazygit | `LG_CONFIG_FILE` | `dot_config/lazygit/config.yml` (Catppuccin theme, Nerd Font v3) |
 
+yazi is not in that table because Unix already reads `~/.config/yazi`; the
+PowerShell profile sets `YAZI_CONFIG_HOME` for the same directory on Windows and
+points `YAZI_FILE_ONE` at Git for Windows' `file.exe`, which yazi requires to
+detect file types there.
+
 Ubuntu 26.04 packages bat 0.25.0, which predates the Catppuccin themes bundled
 by bat 0.26.0. The theme is therefore managed in `dot_config/bat/themes/` on
 Linux, and `run_onchange_after_55-bat-theme.sh.tmpl` compiles it into bat's
@@ -550,11 +556,12 @@ share one palette:
 | Starship | `dot_config/starship.toml` (`catppuccin_mocha` palette) |
 | tmux | `dot_config/tmux/tmux.conf` plus the cloned `catppuccin/tmux` plugin |
 | VS Code | `dot_config/vscode/settings.json`, included by the macOS and Windows user settings; `run_onchange_after_57-vscode-catppuccin.*` installs the extension |
+| yazi | `dot_config/yazi/theme.toml` (catppuccin/yazi, mauve accent) plus `dot_config/yazi/Catppuccin-mocha.tmTheme` for preview syntax highlighting; the Windows profile points `YAZI_CONFIG_HOME` at it |
 | Zellij | `dot_config/zellij/config.kdl.tmpl` (built-in theme) |
 
-The bat theme, btop theme, delta gitconfig, eza YAML, fish theme and PowerShell
-module are copied verbatim from the upstream Catppuccin ports. `htop` has no
-Catppuccin port, so it keeps its own colors.
+The bat theme, btop theme, delta gitconfig, eza YAML, fish theme, PowerShell
+module and the yazi/bat `.tmTheme` files are copied verbatim from the upstream
+Catppuccin ports. `htop` has no Catppuccin port, so it keeps its own colors.
 
 The editors use the same palette where the platform allows it. Neovim loads the
 official `catppuccin/nvim` port through Neovim 0.12's built-in plugin manager:
@@ -634,6 +641,9 @@ and keeps Markdown trailing spaces.
 │   ├── yt-dlp/config                   # optional yt-dlp/Deno/archive settings
 │   ├── uv/uv.toml                      # TUNA proxy index for uv (Unix)
 │   ├── vscode/settings.json            # shared VS Code user settings
+│   ├── yazi/
+│   │   ├── theme.toml                  # catppuccin/yazi Mocha (mauve accent)
+│   │   └── Catppuccin-mocha.tmTheme    # preview syntax highlighting
 │   ├── wezterm/wezterm.lua             # WezTerm (alternative), WSL2 Ubuntu only
 │   └── ghostty/config.ghostty          # macOS terminal
 ├── AppData/
@@ -1022,14 +1032,17 @@ when that matters.
   Neovim, Starship, Zellij and WezTerm use the same managed config files as
   Linux/macOS instead of duplicating them in `%LOCALAPPDATA%`. Zellij ignores
   `XDG_CONFIG_HOME` on Windows, so the profile also sets `ZELLIJ_CONFIG_DIR`.
+  yazi reads `%APPDATA%\yazi\config`, so it gets `YAZI_CONFIG_HOME` pointed at
+  `~/.config/yazi`; the profile also sets `YAZI_FILE_ONE` to Git for Windows'
+  `usr\bin\file.exe`, the only supported `file(1)` provider for yazi there.
 - The profile also points `BAT_CONFIG_PATH`, `EZA_CONFIG_DIR`,
-  `RIPGREP_CONFIG_PATH`, `GH_CONFIG_DIR` and `LG_CONFIG_FILE` at the shared
-  `~/.config` files, exports `FZF_DEFAULT_OPTS`, `DO_NOT_TRACK` and
-  `POWERSHELL_TELEMETRY_OPTOUT`, imports the vendored Catppuccin module for
-  PSReadLine and `$PSStyle` colors, hooks direnv when it is installed, and maps
-  Ctrl+R/Ctrl+T to fzf history/file pickers. It forces UTF-8 for redirected
-  output and native-command pipelines so PowerShell 5.1 does not write UTF-16
-  files.
+  `RIPGREP_CONFIG_PATH`, `GH_CONFIG_DIR`, `LG_CONFIG_FILE` and
+  `YAZI_CONFIG_HOME` at the shared `~/.config` files, exports
+  `FZF_DEFAULT_OPTS`, `DO_NOT_TRACK` and `POWERSHELL_TELEMETRY_OPTOUT`, imports
+  the vendored Catppuccin module for PSReadLine and `$PSStyle` colors, hooks
+  direnv when it is installed, and maps Ctrl+R/Ctrl+T to fzf history/file
+  pickers. It forces UTF-8 for redirected output and native-command pipelines so
+  PowerShell 5.1 does not write UTF-16 files.
 - The profile sets `SHELL` to `pwsh` under PowerShell 7 and to `powershell`
   under Windows PowerShell 5.1, so Zellij panes start in PowerShell instead of
   falling back to `cmd.exe`. The 5.1 shim dot-sources the PS7 profile, and the
@@ -1309,15 +1322,17 @@ chezmoi verify
   only runs while `code` is available. Open a new shell and run
   `code --install-extension Catppuccin.catppuccin-vsc`; the managed settings
   already select "Catppuccin Mocha".
-- **A Catppuccin theme is missing (btop, eza, Neovim, tmux, OpenCode or VS
-  Code)** — run `chezmoi apply`. eza reads `EZA_CONFIG_DIR`, OpenCode reads
-  `~/.config/opencode/cli.json` (not `opencode.json`), and tmux needs the
-  plugin cloned by `run_onchange_after_56-tmux-catppuccin.sh.tmpl` (git plus
-  network). Neovim 0.12+ installs `catppuccin/nvim` with `vim.pack` on its first
-  start, so it also needs git plus network; a failed clone shows a warning and
-  leaves the default colors. Neovim 0.11 (Ubuntu 26.04) has no `vim.pack` and
-  keeps the default colors by design. btop rewrites `btop.conf` when its settings change, so
-  `chezmoi apply` restores the managed theme and defaults.
+- **A Catppuccin theme is missing (btop, eza, Neovim, tmux, OpenCode, VS Code
+  or yazi)** — run `chezmoi apply`. eza reads `EZA_CONFIG_DIR`, OpenCode reads
+  `~/.config/opencode/cli.json` (not `opencode.json`), yazi reads
+  `YAZI_CONFIG_HOME` (set by the PowerShell profile) or `~/.config/yazi` on
+  Unix, and tmux needs the plugin cloned by
+  `run_onchange_after_56-tmux-catppuccin.sh.tmpl` (git plus network). Neovim
+  0.12+ installs `catppuccin/nvim` with `vim.pack` on its first start, so it
+  also needs git plus network; a failed clone shows a warning and leaves the
+  default colors. Neovim 0.11 (Ubuntu 26.04) has no `vim.pack` and keeps the
+  default colors by design. btop rewrites `btop.conf` when its settings change,
+  so `chezmoi apply` restores the managed theme and defaults.
 - **`gh`, `lazygit` or `rg` ignores the managed config** — they read
   `GH_CONFIG_DIR`, `LG_CONFIG_FILE` and `RIPGREP_CONFIG_PATH`, which fish and
   the PowerShell profile export. Start a new shell after applying, and check

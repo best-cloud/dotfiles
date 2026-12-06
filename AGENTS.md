@@ -139,6 +139,18 @@ behavior; this file only records what agents otherwise get wrong.
   lists. Windows must use the official Gyan.dev builds, not yt-dlp's
   `yt-dlp.FFmpeg` distribution, because both put `ffmpeg.exe`/`ffprobe.exe` on
   `PATH`; the Windows script warns while the old package is still installed.
+  `yazi` is in all three lists (`yazi` on Homebrew and winget's `sxyazi.yazi`;
+  Ubuntu 26.04 does not package it, so the Linux branch falls back to the
+  upstream `yazi-<arch>-unknown-linux-musl.zip` release and installs both `yazi`
+  and `ya` into `~/.local/bin`). Its helpers are mandatory too: `file` on
+  apt/Homebrew (Windows uses Git for Windows' `file.exe` through
+  `YAZI_FILE_ONE`), `7zip`/`sevenzip`/`7zip.7zip`,
+  `poppler-utils`/`poppler`/`oschwartz10612.Poppler`,
+  `resvg`/`linebender.resvg` and `imagemagick`/`ImageMagick.ImageMagick`, plus
+  the Linux-only `wl-clipboard` and `xclip` (macOS and Windows have native
+  clipboard support). ffmpeg, jq, fd, ripgrep, fzf and zoxide are already in the
+  lists. Do not drop the helper packages: without them yazi silently degrades
+  archive, PDF, SVG, font/HEIC/JPEG XL previews and clipboard integration.
   Ubuntu names the `fd` and `bat` binaries `fdfind` and `batcat`; the Linux
   package script links them into `~/.local/bin` as `fd` and `bat` for scripts,
   fzf, Emacs and non-fish shells. Keep the fish wrappers as the fallback.
@@ -231,13 +243,18 @@ behavior; this file only records what agents otherwise get wrong.
   `dot_config/gh/config.yml` and `dot_config/lazygit/config.yml` are the
   managed files. `EZA_CONFIG_DIR` is what makes the eza theme work on Windows.
   `GH_CONFIG_DIR` also keeps `gh auth login` data out of `%APPDATA%`;
-  `hosts.yml` stays unmanaged.
+  `hosts.yml` stays unmanaged. Yazi uses `YAZI_CONFIG_HOME` because it reads
+  `%APPDATA%\yazi\config` on Windows; the PS7 profile points it at
+  `~/.config/yazi` so `dot_config/yazi/theme.toml` is shared. Windows also sets
+  `YAZI_FILE_ONE` to Git for Windows' `usr\bin\file.exe`, the only supported
+  `file(1)` provider there. fish does not need either variable.
 - Catppuccin Mocha is the only theme. Every installed CLI/TUI tool with an
   official Catppuccin port uses the Mocha flavor and the mauve accent: bat,
   btop, delta, eza, fish, fzf, lazygit, Neovim, OpenCode, PowerShell, Spacemacs,
-  Starship, tmux, VS Code and Zellij (the terminals already use it). Do not add
-  another flavor or a different theme; `htop` has no Catppuccin port and keeps
-  its colors. `FZF_DEFAULT_OPTS` must stay identical in fish and the PS7 profile.
+  Starship, tmux, VS Code, yazi and Zellij (the terminals already use it).
+  Do not add another flavor or a different theme; `htop` has no Catppuccin port
+  and keeps its colors. `FZF_DEFAULT_OPTS` must stay identical in fish and the
+  PS7 profile.
   Neovim uses the official `catppuccin/nvim` plugin through Neovim 0.12's
   built-in `vim.pack`: `init.lua` calls `vim.pack.add` (with `confirm = false`)
   and then `require("catppuccin").setup({ flavour = "mocha" })`. Do not add a
@@ -369,6 +386,8 @@ behavior; this file only records what agents otherwise get wrong.
   includes `scripts/lib/path.ps1`; add logic only to the PS7 template.
 - The profile sets `XDG_*` and `ZELLIJ_CONFIG_DIR` so Neovim, Starship, Zellij
   and WezTerm read `~/.config`. Removing them silently breaks all four. It also
+  sets `YAZI_CONFIG_HOME` (yazi reads `%APPDATA%\yazi\config` on Windows) and
+  `YAZI_FILE_ONE` (Git for Windows' `file.exe`, yazi's mandatory `file(1)`), and
   exports `BAT_CONFIG_PATH`, `EZA_CONFIG_DIR`, `RIPGREP_CONFIG_PATH`,
   `GH_CONFIG_DIR`, `LG_CONFIG_FILE`, `FZF_DEFAULT_OPTS`, `DO_NOT_TRACK`, and
   `POWERSHELL_TELEMETRY_OPTOUT`, imports the vendored Catppuccin module for the
@@ -549,6 +568,16 @@ behavior; this file only records what agents otherwise get wrong.
 - `dot_config/tmux/tmux.conf` sources the `catppuccin/tmux` plugin, cloned at
   tag v2.3.2 by `run_onchange_after_56-tmux-catppuccin.sh.tmpl` (tmux 3.2+
   reads `~/.config/tmux/tmux.conf`). Keep the tag and the config in sync.
+- `dot_config/yazi/theme.toml` is `themes/mocha/catppuccin-mocha-mauve.toml`
+  copied verbatim from catppuccin/yazi (Mocha with the mauve accent; the file
+  includes the icon rules and the mode/status colors). It sets
+  `syntect_theme = "~/.config/yazi/Catppuccin-mocha.tmTheme"`, so
+  `dot_config/yazi/Catppuccin-mocha.tmTheme` is the same catppuccin/bat theme
+  used by `dot_config/bat/themes/Catppuccin Mocha.tmTheme`, copied for yazi on
+  all three platforms. Yazi expands the `~` in that path; the Windows profile's
+  `YAZI_CONFIG_HOME` makes it resolve to `~/.config/yazi` there too. Do not
+  switch to the distro theme or drop the `.tmTheme` file: previews fall back to
+  the default syntax colors without it.
 - `dot_config/nvim/init.lua` is core Neovim plus one plugin: the official
   `catppuccin/nvim`, installed by Neovim 0.12's built-in `vim.pack`
   (`vim.pack.add({ { src = "https://github.com/catppuccin/nvim", name = "catppuccin" } }, { confirm = false })`)

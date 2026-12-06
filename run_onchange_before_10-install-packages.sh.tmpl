@@ -39,6 +39,11 @@ STARSHIP_MIN_VERSION=1.27.0
 # it is Linux-only because macOS and Windows have their own SSH servers. zstd
 # is required by the upstream Ollama installer. ffmpeg provides ffmpeg/ffprobe
 # for yt-dlp and general media work; it is mandatory, not an optional app.
+# yazi's required and recommended helpers come from the same list: file(1) is
+# mandatory, 7zip/poppler-utils/resvg/ImageMagick provide archive, PDF, SVG and
+# font/HEIC/JPEG XL previews, and wl-clipboard/xclip give it Linux clipboard
+# support. yazi itself is not packaged by Ubuntu, so the fallback below installs
+# the upstream musl binary into ~/.local/bin.
 PACKAGES="
 ca-certificates
 curl
@@ -49,7 +54,14 @@ build-essential
 unzip
 zip
 zstd
+file
 ffmpeg
+7zip
+poppler-utils
+resvg
+imagemagick
+wl-clipboard
+xclip
 fish
 ripgrep
 fd-find
@@ -57,6 +69,7 @@ bat
 fzf
 zoxide
 eza
+yazi
 jq
 tree
 htop
@@ -267,6 +280,30 @@ for pkg in $unavailable; do
         fi
         rm -rf "$tmpdir"
         ;;
+    yazi)
+        has yazi && has ya && continue
+        case "$(uname -m)" in
+        x86_64 | amd64) yazi_arch=x86_64 ;;
+        aarch64 | arm64) yazi_arch=aarch64 ;;
+        *)
+            echo "warning: no yazi build for $(uname -m)" >&2
+            continue
+            ;;
+        esac
+        echo "==> installing yazi (not packaged by Ubuntu)"
+        tmpdir=$(mktemp -d)
+        if curl -fsSL "https://github.com/sxyazi/yazi/releases/latest/download/yazi-${yazi_arch}-unknown-linux-musl.zip" -o "$tmpdir/yazi.zip"; then
+            # -j flattens the versioned directory so yazi and ya land side by
+            # side; both are needed (ya manages plugins and flavors).
+            unzip -j -q "$tmpdir/yazi.zip" -d "$tmpdir"
+            mkdir -p "$HOME/.local/bin"
+            install -m 755 "$tmpdir/yazi" "$HOME/.local/bin/yazi"
+            install -m 755 "$tmpdir/ya" "$HOME/.local/bin/ya"
+        else
+            echo "warning: yazi download failed" >&2
+        fi
+        rm -rf "$tmpdir"
+        ;;
     uv)
         has uv && continue
         echo "==> installing uv (not packaged by this Ubuntu release)"
@@ -404,6 +441,13 @@ if ! has ffmpeg || ! has ffprobe; then
     missing="$missing ffmpeg"
 fi
 
+# yazi ships both the TUI (yazi) and the CLI helper (ya); a failed upstream
+# download must keep this hash-gated script scheduled to retry.
+if ! has yazi || ! has ya; then
+    echo "warning: yazi/ya are missing; the managed file manager will not start" >&2
+    missing="$missing yazi"
+fi
+
 # Ubuntu Server runs Docker Engine directly. WSL2 gets the docker CLI and
 # engine from Docker Desktop's WSL integration, so it must not install or
 # start a second engine here.
@@ -499,6 +543,7 @@ bat
 eza
 fzf
 zoxide
+yazi
 jq
 tree
 htop
@@ -524,6 +569,10 @@ diffutils
 gnu-tar
 wget
 ffmpeg
+sevenzip
+poppler
+resvg
+imagemagick
 "
 
 # gnu-tar is macOS-only: quelpa/package-build prefer `gtar` over the system
@@ -531,6 +580,10 @@ ffmpeg
 # `package-tar-file-info` when building the code-review package. Linux already
 # ships GNU tar and Windows gets it from Git for Windows, so it stays out of
 # those lists.
+#
+# yazi's helpers are the same set as Linux, with Homebrew names: sevenzip,
+# poppler, resvg and imagemagick join the already-installed ffmpeg, jq, fd,
+# ripgrep, fzf and zoxide.
 
 # shellcheck disable=SC2086  # word splitting of the package list is intended
 brew_install_missing formula $BREW_PACKAGES
@@ -636,6 +689,12 @@ fi
 if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
     echo "warning: ffmpeg/ffprobe are missing; yt-dlp and media tooling need them" >&2
     missing="$missing ffmpeg"
+fi
+
+# yazi ships both the TUI and the `ya` helper; verify the pair.
+if ! command -v yazi >/dev/null 2>&1 || ! command -v ya >/dev/null 2>&1; then
+    echo "warning: yazi/ya are missing; the managed file manager will not start" >&2
+    missing="$missing yazi"
 fi
 
 # Docker Desktop's cask links the docker CLI into the Homebrew prefix. The
