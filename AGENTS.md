@@ -428,6 +428,13 @@ behavior; this file only records what agents otherwise get wrong.
   the same reason. Copy-on-select, no copy formatting and trimmed paste are also
   intentional. Do not set `tabWidthMode`: the default equal-width tabs keep the
   close button in a predictable place, which is why compact tabs were removed.
+  Windows Terminal renders 24-bit SGR but does not export `COLORTERM`, so TUI
+  apps inside WSL fall back to the 256-colour palette: Emacs then approximates
+  Catppuccin's `#1e1e2e` background as xterm colour 17 (`#00005f`), which turns
+  the whole frame dark blue. fish therefore sets `COLORTERM=truecolor` itself
+  when `WT_SESSION` is set and `COLORTERM` is unset. WezTerm and Ghostty export
+  it themselves; never overwrite a value the terminal already set, and do not
+  drop the guard (it keeps the Linux console and older terminals untouched).
 - WezTerm remains installed as the WSL-only alternative and defaults to the
   `WSL:Ubuntu` domain. There is no PowerShell/cmd launch entry; do not add one
   back.

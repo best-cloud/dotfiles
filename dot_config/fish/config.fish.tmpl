@@ -75,6 +75,15 @@ set -gx LG_CONFIG_FILE ~/.config/lazygit/config.yml
 # Opt out of telemetry in tools that support the cross-industry convention.
 set -gx DO_NOT_TRACK 1
 
+# Windows Terminal understands 24-bit SGR but does not set COLORTERM, so Emacs
+# in WSL falls back to the 256-colour palette and approximates Catppuccin's
+# #1e1e2e background as xterm colour 17 (#00005f), which turns the whole frame
+# dark blue. WezTerm and Ghostty export COLORTERM themselves; only fill it in
+# for Windows Terminal and never override a value the terminal already set.
+if not set -q COLORTERM; and set -q WT_SESSION
+    set -gx COLORTERM truecolor
+end
+
 # Put the default Node.js (and its npm) on PATH; --use-on-cd switches versions
 # automatically when a directory has a .node-version or .nvmrc file.
 if type -q fnm
