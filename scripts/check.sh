@@ -225,7 +225,6 @@ check_yaml "$ROOT/dot_config/eza/theme.yml"
 check_yaml "$ROOT/dot_config/lazygit/config.yml"
 check_elisp "$ROOT/dot_spacemacs"
 
-# The rendered Git config is valid when git can parse it.
 if need git; then
     git config --file "$render_dir/dot_gitconfig" --list >/dev/null ||
         fail "git config: $render_dir/dot_gitconfig"
@@ -279,6 +278,7 @@ if [ "$(uname -s)" = Linux ]; then
         run_onchange_after_30-spacemacs.ps1 \
         run_onchange_after_35-windows-ssh.ps1 \
         run_onchange_after_40-wsl.ps1 \
+        run_onchange_after_42-docker-desktop.ps1 \
         run_onchange_after_50-optional-apps.sh \
         run_onchange_after_50-optional-apps.ps1 \
         run_onchange_after_57-vscode-catppuccin.sh \

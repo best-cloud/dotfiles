@@ -1,11 +1,7 @@
 {{ if eq .chezmoi.os "windows" -}}
-# Docker Desktop does not integrate with WSL until a distribution is listed in
-# IntegratedWslDistros. A --quiet install (the winget path) never adds one, so
-# WSL2 has no docker CLI until someone flips the GUI toggle; verified against
-# 4.100, where a settings file without the key leaves /usr/bin/docker missing.
-# This only rewrites the file when Ubuntu is absent, so a running Docker
-# Desktop and its containers are left alone on later applies.
-# Rendered empty on other operating systems, so chezmoi skips it there.
+# Docker Desktop only integrates WSL distros listed in IntegratedWslDistros;
+# a --quiet winget install leaves the list empty. Rewrite the file only when
+# Ubuntu is absent, so later applies leave a running Docker Desktop alone.
 $ErrorActionPreference = 'Continue'
 
 $dockerDesktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
@@ -34,7 +30,11 @@ if ($settings.IntegratedWslDistros) {
 if ($distros -notcontains 'Ubuntu') {
     Write-Host '==> enabling Docker Desktop WSL integration for Ubuntu'
     if (Get-Process 'Docker Desktop', 'com.docker.backend' -ErrorAction SilentlyContinue) {
-        & $docker desktop stop *> $null
+        # The stop goes through the CLI, which the winget install may not have
+        # put on PATH yet; fall back to force-stopping the processes below.
+        if (Test-Path $docker) {
+            & $docker desktop stop *> $null
+        }
         for ($i = 0; $i -lt 30; $i++) {
             if (-not (Get-Process 'Docker Desktop', 'com.docker.backend' -ErrorAction SilentlyContinue)) { break }
             Start-Sleep -Seconds 1

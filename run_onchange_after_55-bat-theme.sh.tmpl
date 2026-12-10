@@ -12,17 +12,23 @@
 set -eu
 
 {{ include "scripts/lib/shell.sh" }}
-if ! native_cmd bat; then
+# Ubuntu names the binary batcat; the package script links it as bat, but the
+# theme must also build on a machine where that link is missing.
+if native_cmd bat; then
+    bat_cmd=bat
+elif native_cmd batcat; then
+    bat_cmd=batcat
+else
     echo "warning: bat is not installed; skipping the theme cache build" >&2
     exit 0
 fi
 
-if bat --list-themes 2>/dev/null | grep -qxF 'Catppuccin Mocha'; then
+if "$bat_cmd" --list-themes 2>/dev/null | grep -qxF 'Catppuccin Mocha'; then
     exit 0
 fi
 
 echo "==> building the bat theme cache (Catppuccin Mocha)"
-if ! bat cache --build; then
+if ! "$bat_cmd" cache --build; then
     echo "error: bat cache --build failed; bat keeps its default theme" >&2
     exit 1
 fi

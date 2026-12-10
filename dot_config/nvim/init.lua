@@ -1,11 +1,5 @@
--- Minimal Neovim configuration managed by chezmoi.
--- The only plugin is catppuccin/nvim, installed by Neovim 0.12's built-in
--- vim.pack on first start; everything else is core Neovim. Neovim 0.11 (what
--- Ubuntu 26.04 packages) has no vim.pack and keeps the default colors.
---
--- Appearance stays at Neovim's stock defaults (no numbers, cursorline,
--- colorcolumn, listchars or custom statusline); the only visual change is the
--- Catppuccin Mocha theme loaded below.
+-- Minimal Neovim configuration managed by chezmoi. Appearance stays at
+-- Neovim's defaults apart from the Catppuccin Mocha theme below.
 --
 -- The Windows profile sets XDG_CONFIG_HOME, so this same file is used on
 -- Linux, macOS and Windows.
@@ -16,8 +10,7 @@ vim.g.maplocalleader = " "
 local opt = vim.opt
 
 opt.mouse = "a"
--- Only use the system clipboard when a provider (wl-copy, xclip, pbcopy, …)
--- exists. Headless servers have none, and yanks would fail without this guard.
+-- Enable the system clipboard when this build includes +clipboard.
 if vim.fn.has("clipboard") == 1 then
   opt.clipboard = "unnamedplus"
 end
@@ -78,11 +71,9 @@ vim.filetype.add({
   filename = { [".envrc"] = "sh" },
 })
 
--- Keep visual-mode indentation after pressing Tab.
 vim.keymap.set("v", "<", "<gv", { desc = "Indent left and keep selection" })
 vim.keymap.set("v", ">", ">gv", { desc = "Indent right and keep selection" })
 
--- Navigation between splits.
 vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Go to left split" })
 vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Go to lower split" })
 vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Go to upper split" })
@@ -110,10 +101,8 @@ vim.keymap.set("n", "]d", diagnostic_next, { desc = "Next diagnostic" })
 vim.keymap.set("n", "<leader>dh", vim.diagnostic.open_float, { desc = "Show diagnostic" })
 vim.keymap.set("n", "<leader>dl", vim.diagnostic.setloclist, { desc = "Diagnostics to location list" })
 
--- Clear search highlighting.
 vim.keymap.set("n", "<leader>nh", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 
--- Save and quit.
 vim.keymap.set("n", "<leader>w", "<cmd>write<cr>", { desc = "Write buffer" })
 vim.keymap.set("n", "<leader>q", "<cmd>quit<cr>", { desc = "Quit window" })
 vim.keymap.set("n", "<leader>bd", "<cmd>bdelete<cr>", { desc = "Delete buffer" })
@@ -132,7 +121,6 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
--- Restore the cursor to the last edited line when reopening a file.
 vim.api.nvim_create_autocmd("BufReadPost", {
   desc = "Restore last cursor position",
   group = vim.api.nvim_create_augroup("user_cursor", { clear = true }),

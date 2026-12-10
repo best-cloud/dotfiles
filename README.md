@@ -1,5 +1,7 @@
 # dotfiles
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 chezmoi-managed dotfiles for **Ubuntu 26.04+** (including WSL2), **macOS** and
 **Windows 11 26H2+**.
 
@@ -135,9 +137,8 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Terminal font | — (client terminal) | JetBrainsMono Nerd Font | JetBrainsMono Nerd Font |
 | Editor config | Spacemacs in `~/.emacs.d` | Spacemacs in `~/.emacs.d` | Spacemacs in `%USERPROFILE%\.emacs.d` |
 
-Node.js is always installed by fnm, and prettier and AWS CDK by npm, even where
-the table's package-manager column is apt, Homebrew or winget. On Windows, the
-OpenSSH Server is a Windows capability rather than a winget package.
+On Windows, the OpenSSH Server is a Windows capability rather than a winget
+package.
 
 The Linux install script always checks apt first. If the release does not
 package a tool, it falls back to the upstream installer: `starship`, `uv` and
@@ -149,10 +150,6 @@ provides them; otherwise the script prints a warning and continues, and the
 config still works without them (`core.pager` falls back to `less`). apt
 installs are retried one package at a time when a batch fails, so one
 unavailable package does not block the rest of the list.
-
-`zstd` is in the Linux package list because the upstream Ollama installer uses
-it for extraction; without it the installer prints an error and Ollama is left
-uninstalled. macOS's Ollama formula handles this itself.
 
 `wslu`/`wslview` is not packaged by Ubuntu 26.04, so the Linux script does not
 try to install it. If you install `wslu` manually, fish detects `wslview` and
@@ -205,11 +202,6 @@ installer and puts the launcher in `~/.opencode/bin`, which fish already adds to
 `PATH`. macOS installs it from the upstream Homebrew tap
 (`anomalyco/tap/opencode-v2`), and Windows installs the official portable
 `Anomaly.OpenCode` winget package.
-
-The AWS CLI comes from apt (`awscli`), Homebrew (`awscli`) and winget
-(`Amazon.AWSCLI`). AWS CDK is distributed only through npm, so the scripts
-install `aws-cdk` globally into `~/.local` (Unix) or `%APPDATA%\npm` (Windows)
-after fnm has installed Node.js; both prefixes are on `PATH`.
 
 Ubuntu packages `mosh` but not `ollama` (it ships only the `python3-ollama`
 client library), so the Linux script installs Ollama with the upstream installer
@@ -311,12 +303,6 @@ to its UDP port. Keep Windows on 22 and WSL on 2222; if one side is moved,
 update `run_onchange_after_35-windows-ssh.ps1.tmpl`,
 `run_onchange_after_45-wsl-ssh.sh.tmpl` and the firewall rules together.
 
-Ubuntu 26.04 packages Starship 1.22.1, but the shipped
-`catppuccin-powerline` preset uses `jj_bookmark`, added in Starship 1.27.0.
-The script therefore installs the upstream Starship release into
-`~/.local/bin` when the packaged version is older. That directory comes first
-in `PATH`, so the newer binary shadows `/usr/bin/starship`.
-
 ### Node.js, prettier and linters
 
 Node.js is never installed by apt, Homebrew or winget. Every platform uses
@@ -338,10 +324,7 @@ fish runs `fnm env --use-on-cd`; the PowerShell profile runs the same setup
 with `--shell powershell`. That puts the default Node.js and npm on `PATH` and
 switches versions automatically in directories with a `.node-version` or
 `.nvmrc` file. `fnm install <version>`, `fnm use <version>` and `fnm list` work
-as usual. Spacemacs does not shell out to Node.js for formatting or linting.
-Its only Node.js-backed feature is the JavaScript/TypeScript `tide` backend,
-which runs the `tsserver` bundled with the `tide` package; everything else in
-the managed Emacs config is Emacs Lisp.
+as usual.
 
 Prettier is installed with npm on every platform, including macOS. It is
 deliberately not the Homebrew `prettier` formula, because that formula depends
@@ -350,12 +333,6 @@ regardless of which fnm version is active; on Windows the conventional
 `%APPDATA%\npm` prefix is used and the PowerShell profile adds it to `PATH`.
 AWS CDK uses the same prefixes. `shfmt` and `shellcheck` come from apt,
 Homebrew and winget; they are the linters used by `scripts/check.sh`.
-
-WSL appends the Windows `PATH`, so the install probes ignore non-native
-executables (paths under `/mnt` or ending in `.exe`). Otherwise an inherited
-Windows npm `prettier` would make the Linux script think the tool was already
-installed and skip the native one, and every later `prettier` call would run a
-Windows shim.
 
 ### Optional daily-use apps
 
@@ -429,10 +406,6 @@ missing:
   third-party repositories in other files are untouched.
 - No legacy `/etc/apt/sources.list` is written.
 
-The same implementation is shared by `bootstrap.sh` and the `05` script through
-`scripts/lib/ubuntu-mirror.sh`, because the bootstrap installs git and curl
-before chezmoi can apply anything. The generated bootstrap inlines that helper,
-so it stays standalone.
 TUNA may lag behind the official security archive by a few minutes; switch the
 security suite back to `http://security.ubuntu.com/ubuntu` in the script if a
 production machine needs immediate security updates.
@@ -527,11 +500,13 @@ detect file types there. It also adds `C:\Program Files\7-Zip` to `PATH`, becaus
 yazi's archive preview spawns `7zz` or `7z` and the 7-Zip installer leaves that
 directory off `PATH`.
 
-Ubuntu 26.04 packages bat 0.25.0, which predates the Catppuccin themes bundled
-by bat 0.26.0. The theme is therefore managed in `dot_config/bat/themes/` on
-Linux, and `run_onchange_after_55-bat-theme.sh.tmpl` compiles it into bat's
-cache; the Homebrew and winget builds already include it, so the theme file is
-ignored on macOS and Windows.
+bat pages through `less`, which Windows does not ship: the Git for Windows
+installer adds only `Git\cmd` to `PATH`, so `less.exe` in `Git\usr\bin` is not
+found and bat warns `Pager 'less' not found, outputting to stdout instead`. The
+profile therefore appends that directory to `PATH` when it exists — appended, so
+every earlier entry still wins and the MSYS `find`/`sort`/`curl` cannot shadow
+the Windows or coreutils ones — and sets `PAGER=less` only when `less` actually
+resolves, which also restores paging for delta, `gh` and an interactive `less`.
 
 Authentication stays out of the repo: `gh auth login` writes
 `~/.config/gh/hosts.yml`, which chezmoi does not manage.
@@ -890,13 +865,9 @@ Mocha as WezTerm, with slightly taller cells and matching text padding, but
 14 pt (larger than WezTerm's 12 pt, which is sized for the 2K
 Windows screen) and 92% opacity with a blurred background where WezTerm stays
 opaque. Window chrome, initial window size and macOS window behavior are left
-to Ghostty instead of imitating WezTerm's Windows-oriented decoration. It also
-uses fish shell integration with `ssh-terminfo` and `ssh-env`: Ghostty installs
-its `xterm-ghostty` terminfo entry into `~/.terminfo` on the remote host with
-`tic` and falls back to `xterm-256color` when that fails. Both features are off
-by Ghostty's default, and without them tmux and ncurses on a remote host report
-`missing or unsuitable terminal: xterm-ghostty`. The Synology NAS cannot
-install it automatically; see the next section. Only the left Option key acts as
+to Ghostty instead of imitating WezTerm's Windows-oriented decoration. It uses
+fish shell integration; the next section covers the remote terminfo requirement.
+Only the left Option key acts as
 Alt, and Alt+Left/Right are unbound so the shell gets them for word-wise
 movement. Reload from inside Ghostty with Cmd+Shift+Comma;
 `ghostty +list-themes` and `ghostty +list-fonts` show the names available on the
@@ -1041,7 +1012,9 @@ when that matters.
   `7z` (the 7-Zip installer does not add it).
 - The profile also points `BAT_CONFIG_PATH`, `EZA_CONFIG_DIR`,
   `RIPGREP_CONFIG_PATH`, `GH_CONFIG_DIR`, `LG_CONFIG_FILE` and
-  `YAZI_CONFIG_HOME` at the shared `~/.config` files, exports
+  `YAZI_CONFIG_HOME` at the shared `~/.config` files, appends Git for Windows'
+  `usr\bin` to `PATH` and sets `PAGER=less` so bat, delta and `gh` can page,
+  exports
   `FZF_DEFAULT_OPTS`, `DO_NOT_TRACK` and `POWERSHELL_TELEMETRY_OPTOUT`, imports
   the vendored Catppuccin module for PSReadLine and `$PSStyle` colors, hooks
   direnv when it is installed, and maps Ctrl+R/Ctrl+T to fzf history/file
@@ -1316,6 +1289,11 @@ chezmoi verify
   Delete or the arrow keys stop working) — the remote lacks Ghostty's terminfo
   entry, which `ssh-terminfo` cannot install without `tic`. Follow the SOP in
   "Remote hosts and `xterm-ghostty` terminfo" above.
+- **`bat` warns `Pager 'less' not found, outputting to stdout instead`** —
+  Windows ships no `less`, and the Git for Windows installer adds only `Git\cmd`
+  to `PATH`. The profile appends Git's `usr\bin` to `PATH` and sets `PAGER=less`;
+  re-run `chezmoi apply` and open a new shell, then check `Get-Command less`.
+  Use `bat --paging=never` for one-off unpaged output.
 - **`bat` says the Catppuccin theme is unknown** — bat 0.26+ bundles it and the
   Homebrew and winget builds are new enough. Ubuntu 26.04 still packages 0.25.0,
   so the theme is managed in `~/.config/bat/themes/` there and compiled by

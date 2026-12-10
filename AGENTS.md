@@ -4,7 +4,8 @@ chezmoi dotfiles for Ubuntu 26.04+/WSL2, macOS and Windows 11 26H2+. Correctness
 means templates render, the static checks pass and chezmoi is in sync. `scripts/check.sh`
 renders the templates and runs the available linters; `.github/workflows/ci.yml`
 runs it on Linux, macOS and Windows. README.md documents the design and per-OS
-behavior; this file only records what agents otherwise get wrong.
+behavior; README.zh-CN.md is its Chinese translation (keep both in sync and list
+it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
 
 ## Verify before claiming a change works
 
@@ -263,16 +264,10 @@ behavior; this file only records what agents otherwise get wrong.
   Do not add another flavor or a different theme; `htop` has no Catppuccin port
   and keeps its colors. `FZF_DEFAULT_OPTS` must stay identical in fish and the
   PS7 profile.
-  Neovim uses the official `catppuccin/nvim` plugin through Neovim 0.12's
-  built-in `vim.pack`: `init.lua` calls `vim.pack.add` (with `confirm = false`)
-  and then `require("catppuccin").setup({ flavour = "mocha" })`. Do not add a
-  third-party plugin manager or vendor the plugin; the first start needs git and
-  network access, and a failed install must leave Neovim's default colors rather
-  than break startup. Ubuntu 26.04 packages Neovim 0.11.6, which has no
-  `vim.pack`: Linux deliberately keeps Neovim's default colors, so do not add a
-  fallback colorscheme, a `packadd` clone script or an out-of-band Neovim
-  install for it. Spacemacs uses the
-  official MELPA `catppuccin-theme` package from `dotspacemacs-additional-packages`,
+  Neovim uses the official `catppuccin/nvim` plugin through `vim.pack`; see
+  "Generated content" for the version constraints and fallback rules.
+  Spacemacs uses the official MELPA `catppuccin-theme` package from
+  `dotspacemacs-additional-packages`,
   selects it in `dotspacemacs-themes` and pins `catppuccin-flavor` to `mocha` in
   `dotspacemacs/user-init` (the variable must be set before the theme loads).
   Do not vendor an Emacs theme or switch Spacemacs back to
@@ -402,6 +397,10 @@ behavior; this file only records what agents otherwise get wrong.
   PSReadLine and `$PSStyle` colors, hooks
   direnv only on PowerShell 7.2+ (the 5.1 shim loads this file too), maps
   Ctrl+R/Ctrl+T to fzf when available, and forces UTF-8 output.
+  It appends Git for Windows' `usr\bin` to `PATH` (never prepends it, so earlier
+  entries keep winning) and sets `PAGER=less` when `less` resolves, so bat,
+  delta and `gh` page instead of silently printing to stdout: Windows ships no
+  `less`, and the Git installer adds only `Git\cmd` to `PATH`.
   It sets `SHELL` (`pwsh` on 7, `powershell` on 5.1) so Zellij panes do not
   fall back to `cmd.exe`; keep the version check because 5.1 dot-sources this
   file. It also adds `%APPDATA%\npm` to `PATH` (npm global installs of prettier
@@ -456,9 +455,8 @@ behavior; this file only records what agents otherwise get wrong.
   Docker Desktop only when the key is missing, so later applies never restart
   a running engine. Login auto-start is the installer's `HKCU\...\Run` entry,
   not the `AutoStart` setting (Docker Desktop keeps `AutoStart: false` there
-  while still starting at login). Never install a Linux Docker Engine inside
-  WSL2: the distro's `docker` and `docker compose` are injected by Docker
-  Desktop. The first GUI launch may still ask for the license.
+  while still starting at login). The first GUI launch may still ask for the
+  license.
 - Windows SSH is enabled by `run_onchange_after_35-windows-ssh.ps1.tmpl` from
   the built-in `OpenSSH.Server~~~~0.0.1.0` capability, not winget: it sets the
   `sshd` service to Automatic, starts it, and adds a `Windows SSH (TCP 22)`
@@ -486,9 +484,8 @@ behavior; this file only records what agents otherwise get wrong.
   mirrored mode is filtered by both. The rules use the `Any` profile; do not
   remove the elevated-shell warning, and keep the
   `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}` WSL VMCreatorId.
-- WSL2 Ubuntu listens on SSH port 2222 so it does not collide with the Windows
-  OpenSSH server on 22. `run_onchange_after_45-wsl-ssh.sh.tmpl` installs the
-  port configuration: `/etc/ssh/sshd_config.d/00-chezmoi-wsl.conf` and
+- `run_onchange_after_45-wsl-ssh.sh.tmpl` installs the WSL2 port 2222
+  configuration: `/etc/ssh/sshd_config.d/00-chezmoi-wsl.conf` and
   `/etc/systemd/system/ssh.socket.d/zz-chezmoi-port.conf`. It also ensures
   `sockets.target.wants/ssh.socket` exists when the package was configured
   without a live systemd. The repo targets Ubuntu 26.04+, which starts SSH from
@@ -518,11 +515,7 @@ behavior; this file only records what agents otherwise get wrong.
   section of `/etc/wsl.conf` (detected via `/proc/version`) and never overwrites
   the rest of the file. WSL only reads it at distro start, so the restart with
   `wsl --shutdown` is required; the bootstrap itself still runs without systemd.
-  The first `chezmoi apply` may still run without systemd, so the package script
-  provides a no-op `systemctl` for package postinst scripts and keeps service
-  starts out of apt with `policy-rc.d`; the SSH socket starts with the restarted
-  systemd. Ollama's installer writes the unit but cannot enable it until that
-  restart.
+  Ollama's installer writes the unit but cannot enable it until that restart.
 - WSL appends the Windows `PATH`, which includes `/mnt/c/...`. Never use a bare
   `command -v` to decide whether a Linux tool is installed: when the native
   binary is missing, the probe falls through to a Windows shim (the Windows npm

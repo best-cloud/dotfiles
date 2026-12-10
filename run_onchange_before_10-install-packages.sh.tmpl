@@ -31,19 +31,9 @@ has() { native_cmd "$1"; }
 # script upgrades to the upstream release when the packaged version is older.
 STARSHIP_MIN_VERSION=1.27.0
 
-# Tools packaged by every supported Ubuntu release. Optional tools are checked
-# with apt-cache below and installed by their upstream installer if missing.
-# bsdextrautils provides col, which fish's MANPAGER pipeline uses to strip
-# overstrike codes before bat renders a man page. openssh-server provides the
-# WSL2 sshd (configured on port 2222 by run_onchange_after_45-wsl-ssh.sh.tmpl);
-# it is Linux-only because macOS and Windows have their own SSH servers. zstd
-# is required by the upstream Ollama installer. ffmpeg provides ffmpeg/ffprobe
-# for yt-dlp and general media work; it is mandatory, not an optional app.
-# yazi's required and recommended helpers come from the same list: file(1) is
-# mandatory, 7zip/poppler-utils/resvg/ImageMagick provide archive, PDF, SVG and
-# font/HEIC/JPEG XL previews, and wl-clipboard/xclip give it Linux clipboard
-# support. yazi itself is not packaged by Ubuntu, so the fallback below installs
-# the upstream musl binary into ~/.local/bin.
+# Mandatory apt packages. yazi's preview/clipboard helpers, fish's col
+# (bsdextrautils), the WSL2 sshd and zstd for Ollama are all in this list;
+# optional tools are checked below and installed by their upstream installer.
 PACKAGES="
 ca-certificates
 curl
@@ -272,9 +262,13 @@ for pkg in $unavailable; do
         echo "==> installing zellij (not packaged by this Ubuntu release)"
         tmpdir=$(mktemp -d)
         if curl -fsSL "https://github.com/zellij-org/zellij/releases/latest/download/zellij-${zellij_arch}-unknown-linux-musl.tar.gz" -o "$tmpdir/zellij.tar.gz"; then
-            tar -xzf "$tmpdir/zellij.tar.gz" -C "$tmpdir"
-            mkdir -p "$HOME/.local/bin"
-            install -m 755 "$tmpdir/zellij" "$HOME/.local/bin/zellij"
+            if tar -xzf "$tmpdir/zellij.tar.gz" -C "$tmpdir"; then
+                mkdir -p "$HOME/.local/bin"
+                install -m 755 "$tmpdir/zellij" "$HOME/.local/bin/zellij" ||
+                    echo "warning: zellij installation failed" >&2
+            else
+                echo "warning: zellij archive extraction failed" >&2
+            fi
         else
             echo "warning: zellij download failed" >&2
         fi
@@ -295,10 +289,15 @@ for pkg in $unavailable; do
         if curl -fsSL "https://github.com/sxyazi/yazi/releases/latest/download/yazi-${yazi_arch}-unknown-linux-musl.zip" -o "$tmpdir/yazi.zip"; then
             # -j flattens the versioned directory so yazi and ya land side by
             # side; both are needed (ya manages plugins and flavors).
-            unzip -j -q "$tmpdir/yazi.zip" -d "$tmpdir"
-            mkdir -p "$HOME/.local/bin"
-            install -m 755 "$tmpdir/yazi" "$HOME/.local/bin/yazi"
-            install -m 755 "$tmpdir/ya" "$HOME/.local/bin/ya"
+            if unzip -j -q "$tmpdir/yazi.zip" -d "$tmpdir"; then
+                mkdir -p "$HOME/.local/bin"
+                install -m 755 "$tmpdir/yazi" "$HOME/.local/bin/yazi" ||
+                    echo "warning: yazi installation failed" >&2
+                install -m 755 "$tmpdir/ya" "$HOME/.local/bin/ya" ||
+                    echo "warning: ya installation failed" >&2
+            else
+                echo "warning: yazi archive extraction failed" >&2
+            fi
         else
             echo "warning: yazi download failed" >&2
         fi
@@ -342,8 +341,7 @@ for pkg in $unavailable; do
         install_from_url opencode https://opencode.ai/v2/install bash --no-modify-path
         ;;
     fnm)
-        # Node.js is managed by fnm on every platform, never by apt or
-        # Homebrew: distro packages lag behind, and `fnm install --lts` plus
+        # Node.js comes from fnm, never apt; `fnm install --lts` plus
         # `fnm use`/`.node-version` is how versions are switched per project.
         if ! has fnm; then
             echo "==> installing fnm (not packaged by this Ubuntu release)"
@@ -355,9 +353,7 @@ for pkg in $unavailable; do
         fi
         if has fnm; then
             echo "==> installing Node.js LTS with fnm (not with apt)"
-            # fnm downloads from nodejs.org by default; use the TUNA mirror,
-            # the same one the apt and ELPA setup targets. TUNA no longer
-            # mirrors npm, so npm packages come from npmmirror outside CI.
+            # fnm and npm use the TUNA/npmmirror mirrors outside CI.
             FNM_NODE_DIST_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/
             export FNM_NODE_DIST_MIRROR
             if [ -z "${CI:-}" ] || [ "${CI:-}" = "false" ]; then
@@ -403,6 +399,18 @@ for pkg in $unavailable; do
     esac
 done
 
+# uv and ruff are in every package list, and their upstream fallbacks above are
+# best-effort: verify them so a swallowed failure keeps this hash-gated script
+# scheduled instead of recording a machine without the Python tooling as done.
+if ! has uv; then
+    echo "warning: uv is missing" >&2
+    missing="$missing uv"
+fi
+if ! has ruff; then
+    echo "warning: ruff is missing; the python layer cannot format on save" >&2
+    missing="$missing ruff"
+fi
+
 # AWS CDK is distributed through npm, so it is installed after fnm has put the
 # default Node.js on PATH. Use the same ~/.local prefix as prettier so `cdk`
 # stays available across fnm version switches.
@@ -419,33 +427,35 @@ elif ! has cdk; then
     missing="$missing aws-cdk"
 fi
 
-# git-lfs is mandatory (the managed .gitconfig defines its clean/smudge
-# filters), so a failed apt install must fail this run instead of being
-# recorded as a successful apply.
+# git-lfs is mandatory (the LFS filters live in .gitconfig), so a failed apt
+# install must fail this run.
 if ! has git-lfs; then
     echo "warning: git-lfs is missing; LFS repositories will fail to check out" >&2
     missing="$missing git-lfs"
 fi
 
-# Flycheck's built-in `lua' checker shells out to luac; without it a Lua buffer
-# reports "No checker to run". The symlink above provides the unversioned name.
+# Flycheck's lua checker needs luac; the symlink above creates the name.
 if ! has luac; then
     echo "warning: luac is missing; Flycheck cannot syntax-check Lua" >&2
     missing="$missing luac"
 fi
 
-# ffmpeg is a mandatory development tool now that yt-dlp depends on it. apt
-# ships ffprobe in the same package, so check both to catch a partial install.
+# ffmpeg is mandatory; apt ships ffprobe in the same package.
 if ! has ffmpeg || ! has ffprobe; then
     echo "warning: ffmpeg/ffprobe are missing; yt-dlp and media tooling need them" >&2
     missing="$missing ffmpeg"
 fi
 
-# yazi ships both the TUI (yazi) and the CLI helper (ya); a failed upstream
-# download must keep this hash-gated script scheduled to retry.
+# yazi ships both the TUI and the ya helper; verify the pair.
 if ! has yazi || ! has ya; then
     echo "warning: yazi/ya are missing; the managed file manager will not start" >&2
     missing="$missing yazi"
+fi
+
+# Verify zellij too: its upstream extraction/install failures are only warnings.
+if ! has zellij; then
+    echo "warning: zellij is missing; the managed multiplexer will not start" >&2
+    missing="$missing zellij"
 fi
 
 # Ubuntu Server runs Docker Engine directly. WSL2 gets the docker CLI and
@@ -480,15 +490,27 @@ fi
 
 # Ubuntu 26.04 packages Starship 1.22.1, which predates jj_bookmark and prints
 # an "Unknown key" warning on every prompt. Upgrade in place; ~/.local/bin is
-# first in PATH, so the newer binary shadows /usr/bin/starship.
-if has starship; then
+# first in PATH, so the newer binary shadows /usr/bin/starship. A failed or
+# still-too-old result has to keep this hash-gated script scheduled instead of
+# leaving the prompt broken until the template changes again.
+starship_too_old() {
     starship_version=$(starship --version 2>/dev/null | awk 'NR == 1 {print $2}')
-    if [ "$(printf '%s\n%s\n' "$STARSHIP_MIN_VERSION" "${starship_version:-0}" |
-        sort -V | head -n 1)" != "$STARSHIP_MIN_VERSION" ]; then
-        echo "==> upgrading starship to >= $STARSHIP_MIN_VERSION (found ${starship_version:-unknown})"
+    [ "$(printf '%s\n%s\n' "$STARSHIP_MIN_VERSION" "${starship_version:-0}" |
+        sort -V | head -n 1)" != "$STARSHIP_MIN_VERSION" ]
+}
+if ! has starship; then
+    echo "warning: starship is missing" >&2
+    missing="$missing starship"
+else
+    if starship_too_old; then
+        echo "==> upgrading starship to >= $STARSHIP_MIN_VERSION"
         install_from_url "starship upgrade" https://starship.rs/install.sh \
             sh -y -b "$HOME/.local/bin"
         hash -r 2>/dev/null || true
+    fi
+    if starship_too_old; then
+        echo "warning: starship is still older than $STARSHIP_MIN_VERSION" >&2
+        missing="$missing starship"
     fi
 fi
 
@@ -580,10 +602,6 @@ imagemagick
 # `package-tar-file-info` when building the code-review package. Linux already
 # ships GNU tar and Windows gets it from Git for Windows, so it stays out of
 # those lists.
-#
-# yazi's helpers are the same set as Linux, with Homebrew names: sevenzip,
-# poppler, resvg and imagemagick join the already-installed ffmpeg, jq, fd,
-# ripgrep, fzf and zoxide.
 
 # shellcheck disable=SC2086  # word splitting of the package list is intended
 brew_install_missing formula $BREW_PACKAGES
@@ -611,20 +629,12 @@ wechatwebdevtools
 # shellcheck disable=SC2086  # word splitting of the cask list is intended
 brew_install_missing cask $BREW_CASKS
 
-# Node.js is managed by fnm on every platform, never by apt or Homebrew: the
-# distro formulae lag behind, and `fnm install --lts` plus `fnm use` or a
-# project `.node-version` is how versions are switched. The `node` and
-# `prettier` formulae are deliberately absent from BREW_PACKAGES because the
-# `prettier` formula would pull Node.js back in as a dependency.
-# This script is hash-gated, so verify the required tools afterwards and fail
-# the apply when they are missing; otherwise chezmoi records the failure as a
-# successful run and never retries it.
+# Node.js comes from fnm; the `prettier` formula is absent because it would
+# pull Node.js back in. Verify the required tools below so failures retry.
 missing=""
 if command -v fnm >/dev/null 2>&1; then
     echo "==> installing Node.js LTS with fnm (not with Homebrew)"
-    # fnm downloads from nodejs.org by default; use the TUNA mirror, the same
-    # one the apt and ELPA setup targets. TUNA no longer mirrors npm, so npm
-    # packages come from npmmirror outside CI.
+    # fnm and npm use the TUNA/npmmirror mirrors outside CI.
     FNM_NODE_DIST_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/
     export FNM_NODE_DIST_MIRROR
     if [ -z "${CI:-}" ] || [ "${CI:-}" = "false" ]; then

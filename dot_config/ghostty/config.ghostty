@@ -30,10 +30,8 @@ window-save-state = always
 
 mouse-hide-while-typing = true
 copy-on-select = clipboard
-# Deep scrollback per terminal surface.
 scrollback-limit = 100000000
 
-# fish is the login shell managed by chezmoi.
 shell-integration = fish
 # no-cursor keeps a block cursor at the prompt. ssh-terminfo installs Ghostty's
 # terminfo entry into ~/.terminfo on the remote host with `tic`, so TERM stays

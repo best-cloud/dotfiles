@@ -22,7 +22,6 @@ fish_config theme choose catppuccin-mocha
 set -gx FZF_DEFAULT_OPTS "--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc,marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8,selected-bg:#45475a,border:#6c7086,label:#cdd6f4"
 
 {{ if eq .chezmoi.os "darwin" -}}
-# Homebrew: /opt/homebrew on Apple Silicon, /usr/local on Intel.
 if test -x /opt/homebrew/bin/brew
     eval (/opt/homebrew/bin/brew shellenv)
 else if test -x /usr/local/bin/brew
@@ -72,7 +71,6 @@ set -gx RIPGREP_CONFIG_PATH ~/.config/ripgrep/config
 set -gx GH_CONFIG_DIR ~/.config/gh
 set -gx LG_CONFIG_FILE ~/.config/lazygit/config.yml
 
-# Opt out of telemetry in tools that support the cross-industry convention.
 set -gx DO_NOT_TRACK 1
 
 # Windows Terminal understands 24-bit SGR but does not set COLORTERM, so Emacs
@@ -156,30 +154,31 @@ if status is-interactive
         exec fish
     end
 
-    # Prompt
     if type -q starship
         starship init fish | source
     end
 
-    # Smarter cd: `z <query>` and interactive `zi`.
     if type -q zoxide
         zoxide init fish | source
     end
 
-    # Load .envrc files automatically.
     if type -q direnv
         direnv hook fish | source
     end
 
-    # Fuzzy history and file search. fzf >= 0.48 can emit fish bindings
-    # directly; Ubuntu 24.04 ships an older fzf with a bindings file instead.
+    # Fuzzy history and file search; fzf can emit fish bindings directly.
     if type -q fzf
         if fzf --fish >/dev/null 2>&1
             fzf --fish | source
         else if test -f /usr/share/doc/fzf/examples/key-bindings.fish
             source /usr/share/doc/fzf/examples/key-bindings.fish
         end
-        set -gx FZF_DEFAULT_OPTS '--height 40% --layout=reverse --border --info=inline'
+        # Keep FZF_DEFAULT_OPTS identical to the PowerShell profile (colors
+        # only); setting it here would overwrite the Catppuccin colors from the
+        # top of this file. fzf's fish bindings read the per-binding options.
+        set -gx FZF_CTRL_R_OPTS '--height 40% --layout=reverse --border --info=inline'
+        set -gx FZF_CTRL_T_OPTS '--height 40% --layout=reverse --border --info=inline'
+        set -gx FZF_ALT_C_OPTS '--height 40% --layout=reverse --border --info=inline'
         # FZF_DEFAULT_COMMAND runs under $SHELL, so use the actual binary name.
         if type -q fdfind
             set -gx FZF_DEFAULT_COMMAND 'fdfind --type f --hidden --exclude .git'

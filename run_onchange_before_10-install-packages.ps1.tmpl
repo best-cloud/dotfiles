@@ -1,6 +1,5 @@
 {{ if eq .chezmoi.os "windows" -}}
 # Install applications on Windows 11 with winget.
-# Rendered empty on other operating systems, so chezmoi skips it there.
 $ErrorActionPreference = 'Continue'
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
@@ -103,10 +102,8 @@ $fnmCmd = @(
 # they are missing, so chezmoi reports the failure and retries on the next apply
 # instead of recording a partially applied machine as complete.
 $missing = @()
-# fnm downloads Node.js from nodejs.org by default. Use the TUNA mirror, the
-# same one the apt and ELPA setup targets; fish and the PS7 profile set this
-# too, but a fresh machine has not loaded them when this script runs. TUNA no
-# longer mirrors npm, so npm packages come from npmmirror outside CI.
+# fnm and npm use the TUNA/npmmirror mirrors outside CI (the profiles are not
+# loaded yet on a fresh machine).
 $env:FNM_NODE_DIST_MIRROR = 'https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/'
 if (-not $env:CI -or $env:CI -eq 'false') {
     $env:npm_config_registry = 'https://registry.npmmirror.com/'
@@ -135,9 +132,7 @@ if ($fnmCmd) {
     $missing += 'fnm'
 }
 
-# npm global packages go under %APPDATA%\npm (the conventional Windows prefix;
-# the profile adds it to PATH). Prettier formats JS/TS/HTML/CSS/JSON/YAML/
-# Markdown in Emacs, and AWS CDK is distributed through npm.
+# npm global packages go under %APPDATA%\npm; the profile adds it to PATH.
 $npmBin = Join-Path $env:APPDATA 'npm'
 $npmCmd = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 if ($npmCmd) {

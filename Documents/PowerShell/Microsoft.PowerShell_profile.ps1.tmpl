@@ -14,8 +14,7 @@ if (Test-Path $wingetLinks) {
     Add-PathEntry $wingetLinks
 }
 
-# npm global packages (prettier, aws-cdk) land here. The Node.js MSI used to
-# add this directory to PATH; fnm does not, so add it explicitly.
+# npm global installs (prettier, aws-cdk); fnm does not add this directory.
 $npmBin = Join-Path $env:APPDATA 'npm'
 if (Test-Path $npmBin) {
     Add-PathEntry $npmBin
@@ -35,6 +34,14 @@ if (Test-Path $gitLfsBin) {
     Add-PathEntry $gitLfsBin
 }
 
+# Append (never prepend) Git's usr\bin so less is on PATH; earlier entries still
+# win, so the MSYS tools cannot shadow the Windows or coreutils ones.
+$gitUsrBin = Join-Path $env:ProgramFiles 'Git\usr\bin'
+if ((Test-Path $gitUsrBin) -and
+    (($env:Path -split [IO.Path]::PathSeparator) -notcontains $gitUsrBin)) {
+    $env:Path = "$env:Path$([IO.Path]::PathSeparator)$gitUsrBin"
+}
+
 # yazi's archive preview spawns `7zz` or `7z` from PATH, and the 7-Zip
 # installer does not add its directory to PATH, so zip/tar previews fail
 # without this entry.
@@ -43,14 +50,8 @@ if (Test-Path (Join-Path $sevenZipBin '7z.exe')) {
     Add-PathEntry $sevenZipBin
 }
 
-# Node.js is managed by fnm on every platform. `--use-on-cd` switches versions
-# automatically in directories with a .node-version or .nvmrc file. fnm
-# downloads from nodejs.org by default; use the TUNA mirror, the same one the
-# apt and ELPA setup targets, for reliable downloads in China. TUNA no longer
-# mirrors npm, so local npm installs use npmmirror; CI keeps the canonical
-# registry. Omitting resolved URLs keeps package-lock.json portable: a lock
-# written here still installs from registry.npmjs.org in CI and on other
-# machines.
+# fnm's Node.js downloads and local npm installs use TUNA/npmmirror; omit
+# resolved URLs so lockfiles stay portable to CI and other machines.
 $env:FNM_NODE_DIST_MIRROR = 'https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/'
 $env:npm_config_omit_lockfile_registry_resolved = 'true'
 if (-not $env:CI -or $env:CI -eq 'false') {
@@ -96,11 +97,15 @@ $env:RIPGREP_CONFIG_PATH = Join-Path $HOME '.config\ripgrep\config'
 $env:GH_CONFIG_DIR = Join-Path $HOME '.config\gh'
 $env:LG_CONFIG_FILE = Join-Path $HOME '.config\lazygit\config.yml'
 
+# gh and other PAGER-aware tools need a pager; set it only when less exists.
+if (-not $env:PAGER -and (Get-Command less -CommandType Application -ErrorAction SilentlyContinue)) {
+    $env:PAGER = 'less'
+}
+
 # fzf, with the same Catppuccin Mocha colors as dot_config/fish/config.fish.tmpl
 # and the catppuccin/fzf port.
 $env:FZF_DEFAULT_OPTS = '--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc,marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8,selected-bg:#45475a,border:#6c7086,label:#cdd6f4'
 
-# Cross-industry telemetry opt-out plus the PowerShell-specific switch.
 $env:DO_NOT_TRACK = '1'
 $env:POWERSHELL_TELEMETRY_OPTOUT = '1'
 
@@ -224,7 +229,6 @@ Example: ssh-copy-id -p 2222 user@example.com
             throw "Identity file not found: $keyPath"
         }
     } else {
-        # Same default as the Linux script: the newest id*.pub without -cert.
         $keyPath = Get-ChildItem -LiteralPath (Join-Path $HOME '.ssh') -Filter 'id*.pub' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -notlike '*-cert.pub' } |
             Sort-Object LastWriteTime -Descending |
@@ -282,7 +286,6 @@ Example: ssh-copy-id -p 2222 user@example.com
         throw "ssh-copy-id: failed to copy the key to $Target (ssh exited with $status)."
     }
 
-    # Match the sentinel as a whole line so banners cannot trigger it.
     $present = $false
     foreach ($line in $stdout) {
         if ($line.Trim() -eq '__ssh_copy_id_present__') { $present = $true; break }
@@ -427,12 +430,10 @@ if (Get-Variable -Name Catppuccin -Scope Global -ErrorAction SilentlyContinue) {
             try {
                 Set-PSReadLineOption -Colors $supportedColors
             } catch {
-                # Leave PSReadLine's colors alone if the call still fails.
             }
         }
     }
 
-    # PowerShell's own formatting colors, available from 7.2.
     if ($PSVersionTable.PSVersion -ge [version]'7.2') {
         $PSStyle.Formatting.Debug = $CatppuccinMocha.Sky.Foreground()
         $PSStyle.Formatting.Error = $CatppuccinMocha.Red.Foreground()

@@ -1,9 +1,5 @@
 # Managed by chezmoi: dot_config/bat/config.
 #
-# The managed fish/PowerShell environments point BAT_CONFIG_PATH here so the
-# same file is used on Linux, macOS and Windows (bat reads %APPDATA% by default
-# on Windows, not the XDG directory).
-#
 # "Catppuccin Mocha" matches Windows Terminal, WezTerm, Ghostty, Zellij and the
 # Starship prompt. bat 0.26+ bundles it; Ubuntu 26.04 ships 0.25.0, which does
 # not, so Linux also gets the managed theme in ~/.config/bat/themes.

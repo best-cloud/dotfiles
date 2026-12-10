@@ -1,7 +1,6 @@
 {{ if eq .chezmoi.os "linux" -}}
 #!/bin/sh
-# Point Ubuntu's apt sources at the Tsinghua TUNA mirror in the deb822 format.
-# The shared, idempotent implementation lives in scripts/lib/ubuntu-mirror.sh.
+# Point apt at the TUNA mirror (implementation in scripts/lib/ubuntu-mirror.sh).
 set -eu
 
 {{ include "scripts/lib/shell.sh" }}

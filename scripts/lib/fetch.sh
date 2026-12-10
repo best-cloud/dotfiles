@@ -1,5 +1,3 @@
-# Download a URL to stdout.
-#
 # Requires native_cmd from shell.sh. Kept separate because only the bootstrap
 # needs to stream a script; the package installers download to a file.
 

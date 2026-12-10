@@ -48,8 +48,6 @@ as_root() {
     fi
 }
 
-# Download a URL to stdout.
-#
 # Requires native_cmd from shell.sh. Kept separate because only the bootstrap
 # needs to stream a script; the package installers download to a file.
 
@@ -220,7 +218,6 @@ configure_wsl_systemd() {
 #
 # Requires native_cmd/can_root/as_root from shell.sh and fetch from fetch.sh.
 
-# True when running inside a WSL2 distribution.
 running_in_wsl() {
     [ -r /proc/version ] && grep -qi microsoft /proc/version
 }

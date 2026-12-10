@@ -1,6 +1,5 @@
 {{ if eq .chezmoi.os "windows" -}}
-# Ensure the latest WSL2 and the Ubuntu distribution are installed.
-# Rendered empty on other operating systems, so chezmoi skips it there.
+# Ensure WSL2 and the Ubuntu distribution are installed.
 $ErrorActionPreference = 'Continue'
 
 function Test-IsAdmin {
@@ -74,7 +73,6 @@ if ($LASTEXITCODE -ne 0) {
         exit 0
     }
 
-    # A reboot is normally required before WSL can be used.
     & wsl.exe --status *> $null
     if ($LASTEXITCODE -ne 0) {
         Write-Warning 'WSL was enabled but is not usable yet; reboot and re-run chezmoi apply.'

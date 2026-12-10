@@ -1,7 +1,6 @@
 {{ if ne .chezmoi.os "windows" -}}
 #!/bin/sh
 # Make fish the login shell on Ubuntu and macOS.
-# Idempotent, and rendered empty on Windows.
 set -eu
 
 {{ include "scripts/lib/shell.sh" }}

@@ -2,7 +2,6 @@
 #
 # Requires native_cmd/can_root/as_root from shell.sh and fetch from fetch.sh.
 
-# True when running inside a WSL2 distribution.
 running_in_wsl() {
     [ -r /proc/version ] && grep -qi microsoft /proc/version
 }

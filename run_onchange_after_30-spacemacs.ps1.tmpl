@@ -1,7 +1,5 @@
 {{ if eq .chezmoi.os "windows" -}}
-# Install the Spacemacs develop branch into Emacs' home directory (~/.emacs.d)
-# on the first apply. Rendered empty on other operating systems, so chezmoi
-# skips it there.
+# Install the Spacemacs develop branch into ~/.emacs.d on the first apply.
 $ErrorActionPreference = 'Continue'
 
 # Emacs on Windows defaults HOME to %APPDATA%\Roaming. Point it at the user

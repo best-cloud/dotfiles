@@ -19,7 +19,7 @@ config.default_domain = 'WSL:Ubuntu'
 config.wsl_domains = {
     {
         name = 'WSL:Ubuntu',
-        -- Must match `wsl --list --quiet` (for example Ubuntu-24.04).
+        -- Must match the name from `wsl --list --quiet`.
         distribution = 'Ubuntu',
         default_cwd = '~',
     },

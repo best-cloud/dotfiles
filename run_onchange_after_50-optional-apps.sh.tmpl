@@ -1,8 +1,6 @@
 {{ if and (eq .chezmoi.os "darwin") (get . "installOptionalApps") -}}
 #!/bin/sh
 # Install optional applications on macOS with Homebrew.
-# Opt in with `installOptionalApps = true` under [data] in
-# ~/.config/chezmoi/chezmoi.toml, then run `chezmoi apply`.
 # Keep these formulae and casks disjoint from BREW_PACKAGES/BREW_CASKS in
 # run_onchange_before_10-install-packages.sh.tmpl; optional apps must not repeat
 # the mandatory development tools.

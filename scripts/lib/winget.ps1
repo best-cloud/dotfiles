@@ -6,7 +6,9 @@
 # winget can intermittently fail with "Unrecognized command:
 # '...\winget.exe'" when commands are called back-to-back on a fresh Windows
 # install. The next attempt normally succeeds (winget-cli#5376). Exit code
-# -1978335230 is winget's "invalid command line" result for that race.
+# -1978335230 is winget's "invalid command line" result for that race, so
+# Test-WingetPackage retries only it. Install-WingetPackage retries any failure
+# because installs are idempotent and transient errors are common.
 function Test-WingetPackage {
     param(
         [Parameter(Mandatory)]

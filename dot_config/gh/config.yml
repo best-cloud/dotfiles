@@ -5,7 +5,6 @@
 # on Windows). Authentication lives in hosts.yml, which chezmoi does not manage.
 git_protocol: ssh
 prompt: enabled
-# Do not upload usage telemetry, matching DO_NOT_TRACK in both shells.
 telemetry: disabled
 editor:
 aliases:

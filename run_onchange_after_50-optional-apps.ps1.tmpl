@@ -1,7 +1,5 @@
 {{ if and (eq .chezmoi.os "windows") (get . "installOptionalApps") -}}
 # Install optional applications on Windows 11 with winget.
-# Opt in with `installOptionalApps = true` under [data] in
-# %USERPROFILE%\.config\chezmoi\chezmoi.toml, then run `chezmoi apply`.
 # Keep this list disjoint from run_onchange_before_10-install-packages.ps1.tmpl;
 # optional apps must not repeat the mandatory development tools.
 $ErrorActionPreference = 'Continue'

@@ -3,8 +3,7 @@
 #
 # WSL2 Ubuntu uses 2222 (see run_onchange_after_45-wsl-ssh.sh.tmpl), so both
 # the Windows host and its WSL distribution are reachable over SSH at the same
-# LAN address with different ports. Rendered empty on other operating systems,
-# so chezmoi skips it there.
+# LAN address with different ports.
 $ErrorActionPreference = 'Continue'
 
 function Test-IsAdmin {
@@ -115,7 +114,32 @@ if (-not $agent) {
 # Add an explicit Any-profile rule so LAN clients can reach port 22 on Public
 # networks too. The WSL rules live in run_onchange_after_40-wsl.ps1.tmpl.
 $ruleName = 'Windows SSH (TCP 22)'
-if (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue) {
+$rules = @(Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)
+$hasGoodRule = $false
+foreach ($rule in $rules) {
+    $port = $rule | Get-NetFirewallPortFilter -ErrorAction SilentlyContinue
+    $isGoodRule = $rule.Enabled -eq 'True' -and
+        $rule.Direction -eq 'Inbound' -and
+        $rule.Action -eq 'Allow' -and
+        $rule.Profile -eq 'Any' -and
+        $port -and
+        $port.Protocol -eq 'TCP' -and
+        @($port.LocalPort) -contains '22'
+    if ($isGoodRule) {
+        $hasGoodRule = $true
+        continue
+    }
+    # A same-named rule with another port/profile would silently leave 22
+    # closed, so replace stale definitions instead of trusting the name.
+    try {
+        Remove-NetFirewallRule -Name $rule.Name -ErrorAction Stop
+        Write-Host "removed stale firewall rule: $ruleName"
+    } catch {
+        Write-Warning "Could not remove the stale firewall rule: $($_.Exception.Message)"
+    }
+}
+
+if ($hasGoodRule) {
     Write-Host "already present: $ruleName"
 } else {
     try {

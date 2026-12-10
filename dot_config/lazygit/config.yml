@@ -35,12 +35,9 @@ gui:
       - "#cdd6f4"
     authorColors:
       "*": "#b4befe"
-  # Keep the side panel wide enough for long branch names.
   sidePanelWidth: 0.3
-# Do not ask twice when quitting.
 confirmOnQuit: false
 git:
-  # Show the full commit message in the commits panel.
   log:
     order: topo-order
     showGraph: always
