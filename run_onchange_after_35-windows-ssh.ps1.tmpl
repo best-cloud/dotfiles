@@ -40,38 +40,48 @@ if ($capability.State -eq 'Installed') {
     }
 }
 
-# Point SSH sessions at PowerShell 7, not the cmd.exe default. Prefer the
-# machine-wide MSI path; the winget install may instead provide the MSIX
-# package, whose family path is stable but lives under WindowsApps.
+# Point SSH sessions at PowerShell 7, not the cmd.exe default. sshd resolves
+# this path at every connection and rejects the whole account when the file is
+# gone ("not allowed because shell ... does not exist"), which the client shows
+# as a password failure. So it must be a path that survives upgrades:
+#   * prefer %ProgramFiles%\PowerShell\7\pwsh.exe (MSI install, or the official
+#     win-x64 zip extracted there; the path carries no version)
+#   * never the Store/MSIX versioned directory under WindowsApps: the version is
+#     part of the folder name and disappears on every PowerShell update
+#   * never the execution alias in %LOCALAPPDATA%\Microsoft\WindowsApps: sshd
+#     cannot launch it
 $pwsh = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
 if (-not (Test-Path -LiteralPath $pwsh)) {
-    # Exclude the Store execution alias under
-    # %LOCALAPPDATA%\Microsoft\WindowsApps: sshd cannot reliably launch that
-    # alias. The real MSIX package path is resolved by Get-AppxPackage below.
     $pwsh = Get-Command pwsh.exe -All -ErrorAction SilentlyContinue |
         Where-Object { $_.Source -and $_.Source -notlike '*\Microsoft\WindowsApps\*' } |
         Select-Object -First 1 -ExpandProperty Source
 }
-if (-not $pwsh -or -not (Test-Path -LiteralPath $pwsh)) {
-    $package = Get-AppxPackage -Name Microsoft.PowerShell -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-    if ($package -and $package.InstallLocation) {
-        $pwsh = Join-Path $package.InstallLocation 'pwsh.exe'
-    }
-}
 
-if (-not $pwsh -or -not (Test-Path -LiteralPath $pwsh)) {
-    Write-Warning 'PowerShell 7 (pwsh.exe) was not found; leaving the SSH default shell unchanged.'
-} else {
+$sshKey = 'HKLM:\SOFTWARE\OpenSSH'
+if ($pwsh -and (Test-Path -LiteralPath $pwsh)) {
     try {
-        New-Item -Path 'HKLM:\SOFTWARE\OpenSSH' -Force | Out-Null
-        New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell `
+        New-Item -Path $sshKey -Force | Out-Null
+        New-ItemProperty -Path $sshKey -Name DefaultShell `
             -Value $pwsh -PropertyType String -Force | Out-Null
-        New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShellCommandOption `
+        New-ItemProperty -Path $sshKey -Name DefaultShellCommandOption `
             -Value '-c' -PropertyType String -Force | Out-Null
         Write-Host "SSH default shell: $pwsh"
     } catch {
         Write-Warning "Could not set the SSH default shell: $($_.Exception.Message)"
+    }
+} else {
+    Write-Warning 'No PowerShell 7 found outside %LOCALAPPDATA%\Microsoft\WindowsApps.'
+    Write-Warning 'Extract the official PowerShell win-x64 zip into C:\Program Files\PowerShell\7 so sshd gets a stable path.'
+    # A DefaultShell that no longer exists locks every account out of SSH, so
+    # drop it and let sshd fall back to cmd.exe rather than fail logins.
+    $current = (Get-ItemProperty -Path $sshKey -ErrorAction SilentlyContinue).DefaultShell
+    if ($current -and -not (Test-Path -LiteralPath $current)) {
+        try {
+            Remove-ItemProperty -Path $sshKey -Name DefaultShell -ErrorAction Stop
+            Write-Warning "Removed stale DefaultShell '$current'; SSH logins fall back to cmd.exe."
+        } catch {
+            Write-Warning "Could not remove the stale SSH default shell: $($_.Exception.Message)"
+        }
     }
 }
 

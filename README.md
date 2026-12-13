@@ -245,9 +245,12 @@ Windows 11 runs the built-in OpenSSH Server on the default **port 22**.
 `OpenSSH.Server~~~~0.0.1.0` Windows capability when needed, sets `sshd` to
 start automatically, starts it, and creates a `Windows SSH (TCP 22)` inbound
 firewall rule on the `Any` profile. It also sets OpenSSH's `DefaultShell`
-registry value to PowerShell 7 (`pwsh.exe`), preferring the machine-wide MSI
-path and falling back to the discovered winget/MSIX package, so SSH sessions
-start in PowerShell 7 rather than `cmd.exe`. It sets the built-in
+registry value to PowerShell 7 (`pwsh.exe`) in the version-free
+`%ProgramFiles%\PowerShell\7` directory, so SSH sessions start in PowerShell 7
+rather than `cmd.exe`. sshd resolves that path on every connection and rejects
+the account when it is gone, so the value must never point at the versioned
+Store/MSIX directory under `WindowsApps` or at the `WindowsApps` execution
+alias. It sets the built-in
 `OpenSSH Authentication Agent` service to Automatic and starts it, so
 `AddKeysToAgent yes` from `~/.ssh/config` needs a passphrase only once. The
 capability install and service setup need an elevated PowerShell. Connect to

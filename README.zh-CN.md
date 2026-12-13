@@ -204,9 +204,11 @@ Windows 11 在默认 **22 端口** 运行内置 OpenSSH Server。
 `run_onchange_after_35-windows-ssh.ps1.tmpl` 在需要时安装
 `OpenSSH.Server~~~~0.0.1.0` 可选功能，把 `sshd` 设为自动启动并启动，然后在
 `Any` 配置文件上创建 `Windows SSH (TCP 22)` 入站防火墙规则。它还把 OpenSSH 的
-`DefaultShell` 注册表值设为 PowerShell 7（`pwsh.exe`），优先使用机器级 MSI 路径，
-找不到时回退到发现的 winget/MSIX 包，让 SSH 会话进入 PowerShell 7 而不是
-`cmd.exe`。它把内置 `OpenSSH Authentication Agent` 服务设为自动并启动，因此
+`DefaultShell` 注册表值设为无版本号的 `%ProgramFiles%\PowerShell\7` 目录下的
+PowerShell 7（`pwsh.exe`），让 SSH 会话进入 PowerShell 7 而不是 `cmd.exe`。sshd
+每次连接都会重新解析该路径，路径不存在就拒绝整个账号，所以这个值绝不能指向
+`WindowsApps` 下带版本号的 Store/MSIX 目录，也不能指向 `WindowsApps` 的执行别名。
+它把内置 `OpenSSH Authentication Agent` 服务设为自动并启动，因此
 `~/.ssh/config` 中的 `AddKeysToAgent yes` 只需输入一次密码。安装可选功能和配置服务
 需要提权 PowerShell。连接 Windows 主机：
 

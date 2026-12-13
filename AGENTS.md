@@ -466,8 +466,19 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   `HKLM:\SOFTWARE\OpenSSH\DefaultShell` to PowerShell 7 (`pwsh.exe`) and
   `DefaultShellCommandOption` to `-c`, preferring
   `%ProgramFiles%\PowerShell\7\pwsh.exe`, then a discovered non-alias
-  `pwsh.exe`, then the `Microsoft.PowerShell` MSIX package path. Do not point
-  this at `powershell.exe` (5.1) or the bare WindowsApps execution alias. Do not
+  `pwsh.exe`. sshd resolves that path on every connection and rejects the whole
+  account when it is missing (`User ... not allowed because shell ... does not
+  exist`), which the client reports as a wrong password. The lookup happens per
+  connection, so changing the value needs no `sshd` restart, and the value must
+  therefore survive upgrades: never point it at the Store/MSIX directory under
+  `WindowsApps` (the version is part of the folder name and disappears on every
+  PowerShell update) and never at the execution alias under
+  `%LOCALAPPDATA%\Microsoft\WindowsApps` (sshd cannot launch it, and an elevated
+  process cannot launch it either). Keep a machine-wide PowerShell 7 install
+  (the MSI, or the official win-x64 zip) so that path exists; when it does not,
+  the script warns and removes a stale `DefaultShell` instead of writing an MSIX
+  path, so logins fall back to cmd.exe rather than locking the account out. Do
+  not point this at `powershell.exe` (5.1). Do not
   add `Microsoft.OpenSSH.Beta` to the winget list. Windows keeps port 22 and
   WSL2 keeps 2222, so both are reachable at the same LAN address. The capability
   and service setup need elevation; keep the warning when chezmoi is not
