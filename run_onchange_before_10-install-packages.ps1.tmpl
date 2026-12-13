@@ -16,8 +16,11 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 # Ollama. From Windows, run them as `wsl mosh ...` and `wsl ollama ...`.
 # yazi needs file(1); the PS7 profile points YAZI_FILE_ONE at the copy that Git
 # for Windows ships, because that is the only supported way to provide it.
+# PowerShell 7 is the one Windows exception: winget's `Microsoft.PowerShell` id
+# ships the msixbundle, whose install directory carries the version, so it is
+# extracted from the official zip further down instead (see
+# scripts/lib/powershell.ps1).
 $packages = @(
-    'Microsoft.PowerShell'
     'Git.Git'
     'GitHub.GitLFS'
     'Microsoft.WindowsTerminal'
@@ -60,6 +63,7 @@ $packages = @(
 )
 
 {{ include "scripts/lib/winget.ps1" }}
+{{ include "scripts/lib/powershell.ps1" }}
 $failed = @()
 foreach ($id in $packages) {
     if (Test-WingetPackage $id) {
@@ -159,6 +163,25 @@ if ($npmCmd) {
 } else {
     Write-Warning 'npm was not found; prettier and aws-cdk were not installed'
     $missing += 'prettier', 'aws-cdk'
+}
+
+# PowerShell 7 comes from the official win-x64 zip, never from winget: the
+# msixbundle's directory name carries the version, so sshd's cached DefaultShell
+# path disappears on every update and locks every account out of SSH. Extracting
+# into Program Files needs an elevated shell, so a non-elevated apply reports the
+# miss instead of recording a machine without PowerShell 7 as complete.
+$pwshDir = Get-PowerShellDir
+if (Get-InstalledPowerShellVersion -Dir $pwshDir) {
+    Write-Host "already installed: PowerShell 7 ($pwshDir)"
+    Add-PowerShellPath -Dir $pwshDir
+} else {
+    Write-Host 'installing: PowerShell 7 (official win-x64 zip)'
+    try {
+        Install-PowerShellZip -Dir $pwshDir | Out-Null
+    } catch {
+        Write-Warning "PowerShell 7 was not installed: $($_.Exception.Message)"
+        $missing += 'PowerShell 7'
+    }
 }
 
 # git-lfs is mandatory: the managed .gitconfig defines its clean/smudge

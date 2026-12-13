@@ -1027,7 +1027,13 @@ when that matters.
   under Windows PowerShell 5.1, so Zellij panes start in PowerShell instead of
   falling back to `cmd.exe`. The 5.1 shim dot-sources the PS7 profile, and the
   version check keeps each shell pointing at itself.
-- PowerShell 7 is installed first by the winget script. The script itself is
+- PowerShell 7 is the one package winget does not install: its
+  `Microsoft.PowerShell` id resolves to the `msixbundle`, whose install
+  directory name carries the version, which breaks every cached path on the
+  next update. The package script extracts the official win-x64 zip into
+  `%ProgramFiles%\PowerShell\7` instead (checksum-verified) and puts it on the
+  user `PATH`; `pwsh -File scripts/update-powershell.ps1` from an elevated
+  prompt moves an existing install to the latest release. The script itself is
   compatible with Windows PowerShell 5.1 in case chezmoi starts under it.
 - The Nerd Font ships as a machine-scope MSI, so install it from an elevated
   window. The managed Windows Terminal and WezTerm configs both select

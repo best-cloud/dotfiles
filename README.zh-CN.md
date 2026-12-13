@@ -884,8 +884,12 @@ find /Volumes/<name> \( -name .DS_Store -o -name '._*' \) -delete
 - profile 在 PowerShell 7 下把 `SHELL` 设为 `pwsh`，在 Windows PowerShell 5.1 下
   设为 `powershell`，让 Zellij 面板启动 PowerShell 而不是回退到 `cmd.exe`。5.1
   shim dot-source PS7 profile，版本检查让每个 shell 指向自己。
-- winget 脚本首先安装 PowerShell 7。脚本本身兼容 Windows PowerShell 5.1，以防
-  chezmoi 在它下面启动。
+- PowerShell 7 是 winget 唯一不安装的包：`Microsoft.PowerShell` 这个 ID 解析到
+  `msixbundle`，其安装目录名带版本号，下次更新就会让所有缓存了该路径的地方失效。
+  包脚本改为把官方 win-x64 zip（校验和验证）解压到
+  `%ProgramFiles%\PowerShell\7` 并加入用户 `PATH`；从提权窗口运行
+  `pwsh -File scripts/update-powershell.ps1` 可把现有安装升到最新版本。脚本本身
+  兼容 Windows PowerShell 5.1，以防 chezmoi 在它下面启动。
 - Nerd Font 是机器级 MSI，因此要从提权窗口安装。托管的 Windows Terminal 和 WezTerm
   配置都选择 `JetBrainsMono Nerd Font`。
 - Windows Terminal 是默认 Windows 客户端并打开 PowerShell 7；其托管设置位于
