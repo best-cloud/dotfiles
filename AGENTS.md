@@ -134,7 +134,9 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   managed `~/.gitconfig` and the next `chezmoi apply` removes the filters.
   `core.pager` is `delta || less -FRX`, so a missing delta still leaves a
   working pager. `direnv` is also in all three lists and is hooked by fish and
-  the PowerShell profile. `ffmpeg` is in all three lists as a mandatory
+  the PowerShell profile. `rclone` is in all three lists as a mandatory
+  development tool (`rclone` on apt/Homebrew, `Rclone.Rclone` on winget).
+  `ffmpeg` is in all three lists as a mandatory
   development tool (`ffmpeg` on apt/Homebrew, `Gyan.FFmpeg` on winget) and
   provides `ffprobe` on every platform; do not move it back into the optional
   lists. Windows must use the official Gyan.dev builds, not yt-dlp's
