@@ -165,6 +165,9 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   Ubuntu names the `fd` and `bat` binaries `fdfind` and `batcat`; the Linux
   package script links them into `~/.local/bin` as `fd` and `bat` for scripts,
   fzf, Emacs and non-fish shells. Keep the fish wrappers as the fallback.
+  Blender is a mandatory development tool in all three lists: `blender` on apt,
+  `blender` cask on macOS and `BlenderFoundation.Blender` on winget. It belongs
+  in the main install script rather than the optional apps stage.
   `lua` is in all three lists because Flycheck's built-in `lua` checker runs
   `luac -p` for the Spacemacs `lua` layer: `lua5.4` on apt, `lua` on Homebrew
   and `DEVCOM.Lua` on winget. Ubuntu's package exposes `lua5.4`/`luac5.4`, so

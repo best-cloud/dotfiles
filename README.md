@@ -123,7 +123,7 @@ GitHub (SSH key or `gh auth login`), or pass an SSH URL through
 | Modern CLI | ripgrep, fd-find, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq, tree, htop, btop, tmux | ripgrep, fd, bat, eza, fzf, zoxide, jq |
 | File manager | yazi (upstream musl binary) + file, 7zip, poppler-utils, resvg, ImageMagick, wl-clipboard, xclip | yazi + sevenzip, poppler, resvg, ImageMagick | yazi (`sxyazi.yazi`) + 7-Zip, Poppler, resvg, ImageMagick (`file` from Git for Windows) |
 | Editors / multiplexers | neovim, emacs, zellij | neovim, emacs, zellij, VS Code | Neovim, Emacs, Zellij, VS Code |
-| Dev tools | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, mosh | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, mosh, WeChat DevTools, Postman | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, WeChat DevTools, Postman (mosh via WSL) |
+| Dev tools | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, mosh, Blender | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, mosh, Blender, WeChat DevTools, Postman | gh, direnv, uv, AWS CLI, AWS CDK, lazygit, delta, rclone, Blender, WeChat DevTools, Postman (mosh via WSL) |
 | Containers | Docker Engine (`docker.io`, `docker-compose-v2`, `docker-buildx`) on Ubuntu Server; Docker Desktop via WSL2 | Docker Desktop | Docker Desktop |
 | Node.js | fnm (upstream installer) + Node.js LTS | fnm (Homebrew) + Node.js LTS | fnm (winget) + Node.js LTS |
 | AI / Python tooling | opencode, ruff, ollama | opencode, ruff, ollama | OpenCode, Ruff (ollama via WSL) |
