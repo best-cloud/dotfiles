@@ -9,6 +9,14 @@ fish_add_path --global --move ~/.cargo/bin
 # opencode installs its launcher here.
 fish_add_path --global ~/.opencode/bin
 
+{{ if .isWSL -}}
+# WSL exposes the GPU driver tools (nvidia-smi) here and registers the
+# directory with ld.so, but not with PATH.
+if test -x /usr/lib/wsl/lib/nvidia-smi
+    fish_add_path --global /usr/lib/wsl/lib
+end
+{{ end -}}
+
 # ---------------------------------------------------------------------------
 # Catppuccin Mocha
 # ---------------------------------------------------------------------------

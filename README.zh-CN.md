@@ -659,7 +659,8 @@ chezmoi add --template ~/.config/some-tool/config.toml
 `dot_config/fish/themes/catppuccin-mocha.theme` 是托管主题。它会：
 
 - 把 `~/.local/bin`、`~/.cargo/bin`、`~/.opencode/bin` 和 `~/.deno/bin` 加入
-  `PATH`，Linux 上还有 `~/.local/share/fnm`；
+  `PATH`，Linux 上还有 `~/.local/share/fnm`，WSL2 上还有 `/usr/lib/wsl/lib`
+  （用于 `nvidia-smi`）；
 - 仅在 macOS 加载 Homebrew 的 `shellenv`，关闭 Homebrew 分析和环境提示，并把
   Homebrew 指向 TUNA API/bottle 镜像；
 - 安装了 fnm 时初始化它（`fnm env --use-on-cd`）；

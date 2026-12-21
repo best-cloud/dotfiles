@@ -546,6 +546,8 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   the rest of the file. WSL only reads it at distro start, so the restart with
   `wsl --shutdown` is required; the bootstrap itself still runs without systemd.
   Ollama's installer writes the unit but cannot enable it until that restart.
+- WSL exposes `nvidia-smi` in `/usr/lib/wsl/lib` but only adds that directory
+  to ld.so, not to `PATH`; fish adds it on WSL when the binary exists.
 - WSL appends the Windows `PATH`, which includes `/mnt/c/...`. Never use a bare
   `command -v` to decide whether a Linux tool is installed: when the native
   binary is missing, the probe falls through to a Windows shim (the Windows npm

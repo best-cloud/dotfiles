@@ -765,7 +765,8 @@ genuinely differ.
 `dot_config/fish/themes/catppuccin-mocha.theme` is the managed theme. It:
 
 - adds `~/.local/bin`, `~/.cargo/bin`, `~/.opencode/bin` and `~/.deno/bin`,
-  plus `~/.local/share/fnm` on Linux, to `PATH`;
+  plus `~/.local/share/fnm` on Linux and `/usr/lib/wsl/lib` on WSL2 (for
+  `nvidia-smi`), to `PATH`;
 - loads Homebrew's `shellenv` on macOS only, disables Homebrew analytics and
   env hints, and points Homebrew at the TUNA API/bottle mirrors;
 - initializes fnm (`fnm env --use-on-cd`) when it is installed;
