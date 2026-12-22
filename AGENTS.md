@@ -512,14 +512,17 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   and service setup need elevation; keep the warning when chezmoi is not
   elevated.
 - `dot_wslconfig` is the Windows-only target `~/.wslconfig` and must stay under
-  the non-Windows branch of `.chezmoiignore`. It sets only
-  `networkingMode=mirrored` and `firewall=true` under `[wsl2]`: the machine has
-  very large disk and memory, so do not add memory/VHD caps or `[experimental]`
-  options. Do not add `dnsTunneling` or `autoProxy` either; the VPN runs on the
-  router, so WSL should use the host's normal DNS and proxy behavior. WSL reads
-  the file only when a distribution starts, so `wsl --shutdown` is required
-  after it changes. The same 40 script creates inbound Windows Firewall **and**
-  Hyper-V firewall rules for TCP 2222 (SSH) and UDP 60000-61000 (mosh), because
+  the non-Windows branch of `.chezmoiignore`. Under `[wsl2]` it sets
+  `networkingMode=mirrored`, `firewall=true`, `memory=52GB`, `processors=20`
+  and `swap=16GB`; on this 64 GB / 24-thread machine that leaves ~12 GB and 4
+  threads for Windows desktop apps (Chrome, WeChat) while giving WSL2 most of
+  the resources. `[experimental]` enables `autoMemoryReclaim=gradual` so freed
+  WSL2 page cache returns to Windows. Do not add VHD limits, `dnsTunneling` or
+  `autoProxy`: the VPN runs on the router, so WSL should use the host's normal
+  DNS and proxy behavior. WSL reads the file only when a distribution starts,
+  so `wsl --shutdown` is required after it changes. The same 40 script creates
+  inbound Windows Firewall **and** Hyper-V firewall rules for TCP 2222 (SSH)
+  and UDP 60000-61000 (mosh), because
   mirrored mode is filtered by both. The rules use the `Any` profile; do not
   remove the elevated-shell warning, and keep the
   `{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}` WSL VMCreatorId.

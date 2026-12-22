@@ -6,3 +6,12 @@
 [wsl2]
 networkingMode=mirrored
 firewall=true
+# This 64 GB / 24-thread host: give WSL2 most of the machine while leaving
+# ~12 GB and 4 threads for Windows desktop apps (Chrome, WeChat).
+memory=52GB
+processors=20
+swap=16GB
+
+[experimental]
+# Return freed WSL2 page cache to Windows instead of holding it until shutdown.
+autoMemoryReclaim=gradual

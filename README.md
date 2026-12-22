@@ -279,8 +279,12 @@ keeps its normal SSH port. Port 2222 avoids colliding with the Windows OpenSSH
 server, which normally owns port 22.
 
 On the Windows side, `dot_wslconfig` sets `networkingMode=mirrored` so WSL2
-shares the Windows host's network interfaces. WSL only reads `.wslconfig` when
-the distribution starts, so run `wsl --shutdown` once after the first apply.
+shares the Windows host's network interfaces. It also gives WSL2
+`memory=52GB`, `processors=20` and `swap=16GB` on this 64 GB / 24-thread
+machine, leaving ~12 GB and 4 threads for Windows desktop apps (Chrome,
+WeChat), and enables `autoMemoryReclaim=gradual` under `[experimental]` so
+freed WSL2 page cache returns to Windows. WSL only reads `.wslconfig` when the
+distribution starts, so run `wsl --shutdown` once after the first apply.
 That restart also starts systemd, which is when the `ssh.socket` drop-in takes
 effect if systemd was not running during the apply. Mirrored networking and the
 Hyper-V firewall are part of the supported Windows 11 26H2+ baseline. The same
@@ -600,7 +604,7 @@ and keeps Markdown trailing spaces.
 ├── dot_gitignore_global                # global excludes
 ├── empty_dot_hushlogin                 # empty ~/.hushlogin (suppresses the banner)
 ├── dot_ssh/config.tmpl                 # SSH keepalive, agent, multiplexing
-├── dot_wslconfig                       # Windows-only mirrored WSL networking
+├── dot_wslconfig                       # Windows-only WSL2 networking and resources
 ├── dot_spacemacs                       # Spacemacs develop dotfile + TUNA ELPA + Catppuccin Mocha
 ├── dot_config/
 │   ├── bat/
@@ -1076,13 +1080,16 @@ when that matters.
   Docker Engine inside WSL2: the distro's `docker` and `docker compose` are the
   ones Docker Desktop injects.
 - The managed `~/.wslconfig` keeps `networkingMode=mirrored` and
-  `firewall=true`. It intentionally sets no memory, VHD or `[experimental]`
-  options: this machine has very large disk and memory, and WSL's defaults are
-  preferable to fixed caps. DNS tunneling and automatic proxy forwarding are
-  also omitted because the VPN lives on the router, not on Windows. The same
-  script creates the Windows Firewall and Hyper-V firewall rules for SSH on TCP
-  2222 and mosh on UDP 60000-61000. Run `wsl --shutdown` after the first apply
-  so WSL picks up the new settings; create the rules from an elevated shell.
+  `firewall=true`, and allocates most of this 64 GB / 24-thread machine to
+  WSL2: `memory=52GB`, `processors=20`, `swap=16GB`, leaving ~12 GB and 4
+  threads for Windows desktop apps such as Chrome and WeChat.
+  `[experimental]` sets `autoMemoryReclaim=gradual` so freed WSL2 page cache
+  returns to Windows. It intentionally sets no VHD limits, and omits DNS
+  tunneling and automatic proxy forwarding because the VPN lives on the router,
+  not on Windows. The same script creates the Windows Firewall and Hyper-V
+  firewall rules for SSH on TCP 2222 and mosh on UDP 60000-61000. Run
+  `wsl --shutdown` after the first apply so WSL picks up the new settings;
+  create the rules from an elevated shell.
 - Run `bootstrap.sh` inside the WSL distro as well; the two sides are
   independent chezmoi installations.
 

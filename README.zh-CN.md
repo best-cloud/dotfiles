@@ -230,8 +230,11 @@ Ubuntu 26.04+ 并假设使用 systemd socket 激活。脚本在 Ubuntu Server �
 服务器保留正常 SSH 端口。2222 避免与通常占用 22 的 Windows OpenSSH 冲突。
 
 Windows 侧，`dot_wslconfig` 设置 `networkingMode=mirrored`，让 WSL2 共享 Windows
-主机的网络接口。WSL 只在发行版启动时读取 `.wslconfig`，因此首次 apply 后要执行一次
-`wsl --shutdown`。这次重启也会启动 systemd；如果 apply 时 systemd 未运行，
+主机的网络接口。它还在这台 64 GB / 24 线程的机器上为 WSL2 分配
+`memory=52GB`、`processors=20` 和 `swap=16GB`，为 Chrome、微信等 Windows 桌面软件
+留出约 12 GB 内存和 4 个线程，并在 `[experimental]` 下启用
+`autoMemoryReclaim=gradual`，让 WSL2 释放的页缓存归还 Windows。WSL 只在发行版启动时
+读取 `.wslconfig`，因此首次 apply 后要执行一次 `wsl --shutdown`。这次重启也会启动 systemd；如果 apply 时 systemd 未运行，
 `ssh.socket` drop-in 会在此时生效。镜像网络和 Hyper-V 防火墙是 Windows 11 26H2+
 支持基线的一部分。同一个 Windows 脚本会为 Windows 防火墙和 Hyper-V 防火墙分别创建
 入站规则：
@@ -508,7 +511,7 @@ Go 和 Makefile 使用 Tab、Python 4/100，并保留 Markdown 行尾空格。
 ├── dot_gitignore_global                # 全局忽略
 ├── empty_dot_hushlogin                 # 空 ~/.hushlogin（抑制登录横幅）
 ├── dot_ssh/config.tmpl                 # SSH keepalive、agent、复用
-├── dot_wslconfig                       # Windows 专用镜像 WSL 网络
+├── dot_wslconfig                       # Windows 专用 WSL2 网络与资源
 ├── dot_spacemacs                       # Spacemacs develop 配置 + TUNA ELPA + Catppuccin Mocha
 ├── dot_config/
 │   ├── bat/
@@ -918,12 +921,14 @@ find /Volumes/<name> \( -name .DS_Store -o -name '._*' \) -delete
   引擎就绪，只在列表确实需要变化时停止 Docker Desktop。登录自动启动来自安装器的
   `HKCU\...\Run` 条目，而不是 `AutoStart` 设置。不要在 WSL2 中安装 Linux Docker
   Engine：发行版里的 `docker` 和 `docker compose` 由 Docker Desktop 注入。
-- 托管的 `~/.wslconfig` 保持 `networkingMode=mirrored` 和 `firewall=true`。它有意
-  不设置内存、VHD 或 `[experimental]` 选项：这台机器磁盘和内存都很大，WSL 默认值比
-  固定上限更合适。DNS tunneling 和自动代理转发也省略，因为 VPN 在路由器上而不是
-  Windows 上。同一个脚本为 SSH TCP 2222 和 mosh UDP 60000-61000 创建 Windows
-  防火墙和 Hyper-V 防火墙规则。首次 apply 后运行 `wsl --shutdown`，让 WSL 读取新
-  设置；从提权 shell 创建规则。
+- 托管的 `~/.wslconfig` 保持 `networkingMode=mirrored` 和 `firewall=true`，并把
+  这台 64 GB / 24 线程机器的大部分资源分配给 WSL2：`memory=52GB`、
+  `processors=20`、`swap=16GB`，为 Chrome、微信等 Windows 桌面软件留出约
+  12 GB 内存和 4 个线程。`[experimental]` 设置 `autoMemoryReclaim=gradual`，
+  让 WSL2 释放的页缓存归还 Windows。它有意不设置 VHD 上限；DNS tunneling 和
+  自动代理转发也省略，因为 VPN 在路由器上而不是 Windows 上。同一个脚本为 SSH
+  TCP 2222 和 mosh UDP 60000-61000 创建 Windows 防火墙和 Hyper-V 防火墙规则。
+  首次 apply 后运行 `wsl --shutdown`，让 WSL 读取新设置；从提权 shell 创建规则。
 - 也要在 WSL 发行版内运行 `bootstrap.sh`；两侧是独立的 chezmoi 安装。
 
 ## Emacs 与 Spacemacs
