@@ -105,7 +105,7 @@ bootstrap 使用 `https://github.com/best-cloud/dotfiles.git`。若 fork 或重�
 | 现代 CLI | ripgrep、fd-find、bat、eza、fzf、zoxide、jq、tree、htop、btop、tmux | ripgrep、fd、bat、eza、fzf、zoxide、jq、tree、htop、btop、tmux | ripgrep、fd、bat、eza、fzf、zoxide、jq |
 | 文件管理器 | yazi（上游 musl 二进制）+ file、7zip、poppler-utils、resvg、ImageMagick、wl-clipboard、xclip | yazi + sevenzip、poppler、resvg、ImageMagick | yazi（`sxyazi.yazi`）+ 7-Zip、Poppler、resvg、ImageMagick（`file` 来自 Git for Windows） |
 | 编辑器 / 复用器 | neovim、emacs、zellij | neovim、emacs、zellij、VS Code | Neovim、Emacs、Zellij、VS Code |
-| 开发工具 | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、mosh、Blender | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、mosh、Blender、WeChat DevTools、Postman | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、Blender、WeChat DevTools、Postman（mosh 通过 WSL） |
+| 开发工具 | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、mosh、Blender | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、mosh、Blender、WeChat DevTools、Postman | gh、direnv、uv、AWS CLI、AWS CDK、lazygit、delta、rclone、Blender、Comfy Desktop、WeChat DevTools、Postman（mosh 通过 WSL） |
 | 容器 | Ubuntu Server 用 Docker Engine（`docker.io`、`docker-compose-v2`、`docker-buildx`）；WSL2 通过 Docker Desktop | Docker Desktop | Docker Desktop |
 | Node.js | fnm（上游安装脚本）+ Node.js LTS | fnm（Homebrew）+ Node.js LTS | fnm（winget）+ Node.js LTS |
 | AI / Python 工具 | opencode、ruff、ollama | opencode、ruff、ollama | OpenCode、Ruff（ollama 通过 WSL） |
@@ -322,7 +322,7 @@ macOS 的 `flclash` cask 发布在 `chen08209/tap` tap 而不是 homebrew-cask�
 要在已有机器的配置中启用，在 `~/.config/chezmoi/chezmoi.toml` 的 `[data]` 下添加
 `installOptionalApps = true` 并运行 `chezmoi apply`；设为 false 可停止管理该列表。
 `run_onchange_after_50-optional-apps.*` 只在值为 true 时运行。WeChat DevTools 和
-Postman 属于开发工具，在 macOS 和 Windows 上无条件安装。
+Postman 属于开发工具，在 macOS 和 Windows 上无条件安装；Comfy Desktop 在 Windows 上无条件安装。
 
 ## Ubuntu 镜像（TUNA）
 

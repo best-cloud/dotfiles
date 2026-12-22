@@ -185,6 +185,9 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   lives in the mandatory apt list.
   Their templates read the flag with `(get . "installOptionalApps")`, so
   configs created before the key existed still render as disabled.
+  Comfy Desktop is a Windows-only development tool (`Comfy.ComfyUI-Desktop` on
+  winget), installed unconditionally by the main install script rather than the
+  optional apps stage.
 - Node.js is the deliberate exception: it is never installed by apt, Homebrew or
   winget's `OpenJS.NodeJS.LTS`. The Linux branch installs fnm with its upstream
   installer (`--skip-shell --install-dir ~/.local/share/fnm`), the macOS branch
