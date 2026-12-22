@@ -9,9 +9,11 @@ that needs it while the committed lockfile stays canonical. The uv
 `proxy-index` migration landed in this repo with uv 0.13.10; the other sections
 record the same local-mirror/canonical-lock split for other package managers.
 
-Status: 2026-11-26. The chezmoi-managed mirrors are TUNA for PyPI and npmmirror
-for npm (see "PyPI, Homebrew and npm mirrors" in `README.md`). Both `uv.toml`
-copies use a TUNA proxy index, and npm omits resolved URLs from new lockfiles.
+Status: 2026-11-26, updated 2026-12-22. The chezmoi-managed mirrors are TUNA for
+PyPI and npmmirror for npm (see "PyPI, Homebrew and npm mirrors" in
+`README.md`). The Unix `uv.toml` uses a TUNA proxy index, the Windows copy uses
+a plain TUNA index because ComfyUI's installer cannot parse the preview
+`proxy-index` fields, and npm omits resolved URLs from new lockfiles.
 
 ## The three designs
 
@@ -27,9 +29,8 @@ exists to avoid.
 
 ## uv (the trigger)
 
-Migrated 2026-11-26 with uv 0.13.10. Both `dot_config/uv/uv.toml` (Unix) and
-`AppData/Roaming/uv/uv.toml` (Windows) now define the canonical `pypi` index and
-a TUNA proxy:
+Migrated 2026-11-26 with uv 0.13.10. `dot_config/uv/uv.toml` (Unix) defines the
+canonical `pypi` index and a TUNA proxy:
 
 ```toml
 preview-features = ["proxy-index"]
@@ -66,7 +67,10 @@ Notes:
 Checklist (completed 2026-11-26 unless noted):
 
 - [x] Upgrade uv and confirm `[[proxy-index]]` parses (0.13.10).
-- [x] Replace the TUNA `[[index]]` in both `uv.toml` copies with the block above.
+- [x] Replace the TUNA `[[index]]` in the Unix `uv.toml` with the block above.
+      The Windows `AppData/Roaming/uv/uv.toml` keeps a plain TUNA `[[index]]`
+      without `preview-features` or `[[proxy-index]]`, because ComfyUI's
+      installer cannot parse those fields.
 - [x] Update `README.md` and `AGENTS.md` (mirror rules live in both).
 - [ ] Run `uv lock` in each project; `git diff uv.lock` must show only
       `mirrors.tuna…` -> `pypi.org`/`files.pythonhosted.org`. A scratch project
@@ -208,7 +212,8 @@ same lock builds everywhere. This is the closest existing analogue of uv's
 
 Status after uv 0.13.10:
 
-- [x] uv: migrate both `uv.toml` copies (see the checklist above).
+- [x] uv: migrate the Unix `uv.toml` to a proxy index; Windows keeps a plain
+      TUNA index for ComfyUI compatibility (see the checklist above).
 - [x] npm: set `omit-lockfile-registry-resolved=true` outside the project and
       keep the registry in user config or the environment.
 - [ ] Yarn: prefer Berry for new projects; do not write locks through a mirror.

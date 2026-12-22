@@ -420,16 +420,20 @@ The package managers that apt does not drive use mirrors too.
 `PACKAGE-MANAGER-MIRRORS.md` records how each ecosystem keeps a mirror out of
 its lockfile, including the uv proxy-index setup now in use.
 
-- **uv / PyPI** — `dot_config/uv/uv.toml` (Unix) and
-  `AppData/Roaming/uv/uv.toml` (Windows, because uv ignores XDG there) declare
-  the canonical `pypi` index plus a TUNA `[[proxy-index]]`, enabled with
+- **uv / PyPI** — `dot_config/uv/uv.toml` (Unix) declares the canonical `pypi`
+  index plus a TUNA `[[proxy-index]]`, enabled with
   `preview-features = ["proxy-index"]`. Local uv resolves and downloads through
   `https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple` and
   `/pypi/web/packages`, while `uv.lock` records `pypi.org` and
-  `files.pythonhosted.org`. CI and machines without these user-level files use
-  PyPI directly, so the same lock installs everywhere. This covers `uv tool
-  install` (ruff, yt-dlp) and `uv pip`. Drop `preview-features` once proxy
-  indexes are stable. The Linux branch of the package script still exports
+  `files.pythonhosted.org`. CI and machines without this user-level file use
+  PyPI directly, so the same lock installs everywhere. On Windows,
+  `AppData/Roaming/uv/uv.toml` (because uv ignores XDG there) uses a plain
+  default `[[index]]` pointing at TUNA's `/pypi/web/simple` instead: ComfyUI's
+  installer cannot parse the preview `proxy-index` fields. Do not add
+  `preview-features` or `[[proxy-index]]` to the Windows file. This covers `uv
+  tool install` (ruff, yt-dlp) and `uv pip`. Drop `preview-features` from the
+  Unix file once proxy indexes are stable. The Linux branch of the package
+  script still exports
   `UV_DEFAULT_INDEX` for the `ruff` install, because
   `run_onchange_before_` scripts run before the config file is applied; CI
   keeps the canonical index.
@@ -631,7 +635,7 @@ and keeps Markdown trailing spaces.
 │   ├── Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/
 │   │   └── LocalState/settings.json    # Windows Terminal, Catppuccin Mocha
 │   ├── Roaming/Code/User/settings.json.tmpl   # VS Code user settings (Windows)
-│   └── Roaming/uv/uv.toml              # TUNA proxy index for uv (Windows)
+│   └── Roaming/uv/uv.toml              # TUNA index for uv (Windows, no proxy-index)
 ├── Library/Application Support/Code/User/
 │   └── settings.json.tmpl              # VS Code user settings (macOS)
 ├── Documents/

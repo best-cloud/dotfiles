@@ -346,15 +346,17 @@ TUNA 可能比官方 security 归档晚几分钟；生产机器若需要立即�
 apt 之外的包管理器也使用镜像。`PACKAGE-MANAGER-MIRRORS.md` 记录了各生态如何避免把
 镜像写进 lockfile，包括当前使用的 uv proxy-index 方案。
 
-- **uv / PyPI** —— `dot_config/uv/uv.toml`（Unix）和
-  `AppData/Roaming/uv/uv.toml`（Windows，因为 uv 在那里忽略 XDG）声明规范的
-  `pypi` 索引和一个 TUNA `[[proxy-index]]`，通过
-  `preview-features = ["proxy-index"]` 启用。本地 uv 通过
-  `https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple` 和 `/pypi/web/packages`
-  解析与下载，而 `uv.lock` 记录 `pypi.org` 和 `files.pythonhosted.org`。CI 和没有
-  这些用户级文件的机器直接使用 PyPI，因此同一份 lock 到处都能安装。这覆盖
-  `uv tool install`（ruff、yt-dlp）和 `uv pip`。proxy index 稳定后可移除
-  `preview-features`。Linux 分支的包脚本仍为 `ruff` 安装导出
+- **uv / PyPI** —— `dot_config/uv/uv.toml`（Unix）声明规范的 `pypi` 索引和一个
+  TUNA `[[proxy-index]]`，通过 `preview-features = ["proxy-index"]` 启用。本地
+  uv 通过 `https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple` 和
+  `/pypi/web/packages` 解析与下载，而 `uv.lock` 记录 `pypi.org` 和
+  `files.pythonhosted.org`。CI 和没有这些用户级文件的机器直接使用 PyPI，因此同一份
+  lock 到处都能安装。Windows 的 `AppData/Roaming/uv/uv.toml`（因为 uv 在那里忽略
+  XDG）使用普通的默认 `[[index]]` 直接指向 TUNA 的 `/pypi/web/simple`：ComfyUI
+  安装程序无法解析预览版 `proxy-index` 字段。不要在 Windows 文件中添加
+  `preview-features` 或 `[[proxy-index]]`。这覆盖 `uv tool install`（ruff、yt-dlp）
+  和 `uv pip`。proxy index 稳定后可移除 Unix 文件中的 `preview-features`。Linux
+  分支的包脚本仍为 `ruff` 安装导出
   `UV_DEFAULT_INDEX`，因为 `run_onchange_before_` 脚本在配置文件应用之前运行；CI
   保留规范索引。
 - **Homebrew** —— macOS 分支导出 `HOMEBREW_API_DOMAIN`
@@ -541,7 +543,7 @@ Go 和 Makefile 使用 Tab、Python 4/100，并保留 Markdown 行尾空格。
 │   ├── Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/
 │   │   └── LocalState/settings.json    # Windows Terminal，Catppuccin Mocha
 │   ├── Roaming/Code/User/settings.json.tmpl   # VS Code 用户设置（Windows）
-│   └── Roaming/uv/uv.toml              # uv 的 TUNA proxy index（Windows）
+│   └── Roaming/uv/uv.toml              # uv 的 TUNA index（Windows，无 proxy-index）
 ├── Library/Application Support/Code/User/
 │   └── settings.json.tmpl              # VS Code 用户设置（macOS）
 ├── Documents/

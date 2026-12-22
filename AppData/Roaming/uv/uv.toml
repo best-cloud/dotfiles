@@ -1,19 +1,9 @@
 # Managed by chezmoi. uv on Windows reads %APPDATA%\uv\uv.toml and ignores
-# XDG_CONFIG_HOME, so this is the Windows copy of dot_config/uv/uv.toml. uv
-# resolves and downloads through the TUNA PyPI proxy, but uv.lock records the
-# canonical pypi.org and files.pythonhosted.org URLs. CI and machines without
-# this user-level file therefore use PyPI directly and the same lock installs
-# everywhere. Proxy indexes are a preview feature; drop preview-features once
-# they stabilize.
-preview-features = ["proxy-index"]
-
+# XDG_CONFIG_HOME, so this is the Windows copy of dot_config/uv/uv.toml.
+# ComfyUI's installer cannot parse the preview proxy-index fields, so Windows
+# points the default index directly at TUNA instead of using the canonical pypi
+# index plus [[proxy-index]] setup in dot_config/uv/uv.toml. Do not add
+# preview-features or [[proxy-index]] here: it breaks ComfyUI installs.
 [[index]]
-name = "pypi"
-url = "https://pypi.org/simple"
+url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
 default = true
-
-[[proxy-index]]
-name = "tuna"
-url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple/"
-artifact-base-url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/"
-proxy-for = "pypi"

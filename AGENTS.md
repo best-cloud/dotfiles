@@ -376,12 +376,15 @@ it in `.chezmoiignore`); this file only records what agents otherwise get wrong.
   current Ubuntu LTS, so there is no legacy `sources.list` branch.
 - PyPI and Homebrew use TUNA as well. `dot_config/uv/uv.toml` (Unix) and
   `AppData/Roaming/uv/uv.toml` (Windows; uv reads `%APPDATA%` and ignores
-  XDG, so `.config/uv/**` is ignored on Windows) must stay identical apart from
-  their comments. Both declare the canonical `pypi` index plus a TUNA
+  XDG, so `.config/uv/**` is ignored on Windows) are deliberately different.
+  The Unix file declares the canonical `pypi` index plus a TUNA
   `[[proxy-index]]`, enabled with `preview-features = ["proxy-index"]`, so local
   uv resolves and downloads through TUNA while `uv.lock` records
   `pypi.org`/`files.pythonhosted.org`; CI and machines without the user-level
   file use PyPI directly. Drop the preview key once the feature stabilizes. The
+  Windows file must use a plain TUNA `[[index]]` with no `preview-features` or
+  `[[proxy-index]]`: ComfyUI's installer cannot parse those fields and fails.
+  Do not add them back to the Windows copy. The
   Linux `ruff` fallback exports `UV_DEFAULT_INDEX` because `before_` scripts run
   before those targets are applied, but skips the mirror when `CI` is set. The
   macOS install branch exports `HOMEBREW_API_DOMAIN` and
